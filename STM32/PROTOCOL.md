@@ -28,7 +28,7 @@ bằng giá trị **Home** trong Settings (đổi tại Connect; trước đây 
 | `SEL <id>` | chọn động cơ gửi telemetry `T` 50 Hz (mặc định: không gửi). `SEL 0` = tắt telemetry |
 | `PING` | **không có số động cơ, không trả lời**: báo "PC còn hoạt động" cho watchdog. PC gửi mỗi 0.2 s |
 | `WDT <ms>` | **không có số động cơ**: bật watchdog mất kết nối (100..60000 ms; `0` = tắt, mặc định). Trả `OK WDT <ms>`. PC gửi `WDT 600` khi Connect |
-| `GRIP <0\|1>` | kẹp (PD9, HIGH = đóng) — **không có số động cơ**: `1` = ĐÓNG, `0` = MỞ. Trả `OK GRIP <0\|1>` hoặc `ERR GRIP ? arg\|nogrip`. Không tự đổi khi STOP/FAULT; reset → MỞ. Đang E-STOP → `ERR GRIP ? estop` |
+| `GRIP <0\|1>` | kẹp (PD9, LOW = đóng — van khí nén kích mức 0) — **không có số động cơ**: `1` = ĐÓNG, `0` = MỞ. Trả `OK GRIP <0\|1>` hoặc `ERR GRIP ? arg\|nogrip`. Không tự đổi khi STOP/FAULT; reset → MỞ. Đang E-STOP → `ERR GRIP ? estop` |
 | `ESTOP <1\|0>` | **không có số động cơ**. `1` = E-STOP: cả 4 động cơ phanh, tắt PID, **bỏ mốc vị trí** (homed = 0) và **khóa** `JOG/GOTO/HOME/HOMING/PAUSE/RESUME/GRIP` (trả `ERR … estop`); `STOP`, `CLEAR` và lệnh cấu hình vẫn dùng được. `0` = RESET: mở khóa + xóa mọi FAULT, robot **chưa có mốc** → PC phải `HOMING` lại. Trả `OK ESTOP <1\|0>`. PC gửi `ESTOP 1` khi PLC báo E-Stop, `ESTOP 0` khi người vận hành bấm Reset |
 
 ## STM32 → PC

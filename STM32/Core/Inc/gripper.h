@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-/* Kep dieu khien bang 1 chan GPIO output (CubeMX: PD9, muc khoi dong LOW = MO).
+/* Kep dieu khien bang 1 chan GPIO output (CubeMX: PD9; van khi nen kich muc 0 -> on_level = LOW, muc khoi dong HIGH = MO).
    Khong co cam bien phan hoi: trang thai = trang thai da ra lenh.
    Kep KHONG tu doi khi STOP / FAULT / mat ket noi -- chi doi bang lenh "GRIP <0|1>". */
 typedef struct {

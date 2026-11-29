@@ -82,7 +82,7 @@ static TrapProfile_t trap[CONTROL_COUNT];
 static Comm_t        comm;
 static ControlSet_t  ctrl;
 static HomeSen_t     home_sen[CONTROL_COUNT];     /* cam bien home, cung chi so voi dong co (0 = Motor 1 = Z ...) */
-static Gripper_t     gripper;                     /* kep: PD9, HIGH = DONG */
+static Gripper_t     gripper;                     /* kep: PD9, LOW = DONG (van kich muc 0) */
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -216,8 +216,9 @@ int main(void)
   for (int i = 0; i < CONTROL_COUNT; i++)
     if (home_sen[i].port != NULL) Control_SetHome(&ctrl.m[i], &home_sen[i]);          /* chi gan cho cam bien da HomeSen_Init */
 
-  /* ---- Kep (lenh "GRIP <0|1>" tu PC): PD9 output (CubeMX), HIGH = DONG, khoi dong = MO ---- */
-  Gripper_Init(&gripper, GPIOD, GPIO_PIN_9, GPIO_PIN_SET);
+  /* ---- Kep (lenh "GRIP <0|1>" tu PC): PD9 output, van khi nen KICH MUC 0: LOW = DONG, HIGH = MO.
+     CubeMX dat muc khoi dong HIGH de van khong bi kich trong luc khoi dong; Gripper_Init giu MO. ---- */
+  Gripper_Init(&gripper, GPIOD, GPIO_PIN_9, GPIO_PIN_RESET);
   ControlSet_SetGripper(&ctrl, &gripper);
 
   /* Uu tien ngat: vong dieu khien TIM9 cao nhat, UART/DMA thap hon (khong can sua CubeMX) */
@@ -849,7 +850,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_RESET);

@@ -97,7 +97,7 @@ PCB INSPECTION/
 | Trục | Motor 1 = **Z** (tịnh tiến) · Motor 2 = **J1** · Motor 3 = **J2** · Motor 4 = **J3** (cổ tay) |
 | Tỉ lệ encoder | J1/J2: 436 800 counts/vòng × đai 3:1 = **3640 counts/°** · J3: 76 500 counts/vòng = **212.5 counts/°** · Z: 436 800 counts / 8 mm = **54 600 counts/mm** |
 | Cảm biến home | 4 cảm biến, mức tích cực LOW, có pull-up nội |
-| Kẹp | 1 chân GPIO output, HIGH = đóng; không có cảm biến phản hồi |
+| Kẹp | 1 chân GPIO output (van khí nén kích mức 0): LOW = đóng, HIGH = mở; không có cảm biến phản hồi |
 | Giao tiếp | USART3 (PB10 TX, PB11 RX), 115200 8N1, qua bộ chuyển USB–UART |
 
 ### Sơ đồ chân
