@@ -109,7 +109,7 @@ PCB INSPECTION/
 | J2 (Motor 3) | PA1 · TIM5_CH2 | PA3 · TIM5_CH4 | PB4/PB5 · TIM3 | PD13 |
 | J3 (Motor 4) | PA7 · TIM14_CH1 | PB15 · TIM12_CH2 | PB6/PB7 · TIM4 | PD11 |
 
-- **R_EN/L_EN** của cả 4 driver nối chung vào **PB9**, được đặt mức HIGH ngay khi khởi động.
+- **R_EN/L_EN** của cả 4 driver nối chung vào **PE15**, được đặt mức HIGH ngay khi khởi động.
 - **Kẹp:** **PD9**.
 - **Timer:**
   - PWM 20 kHz (ARR = 4199) trên TIM5/12/13/14.

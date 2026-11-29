@@ -165,7 +165,7 @@ int main(void)
   MX_USART3_UART_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  /* Noi phan cung (CubeMX) vao tung dong co. EN chung = PB9 (HIGH ngay khi Motor_Init). */
+  /* Noi phan cung (CubeMX) vao tung dong co. EN chung (R_EN = L_EN cua 4 BTS7960) = PE15 (HIGH ngay khi Motor_Init). */
   struct {
     TIM_HandleTypeDef *t_fwd; uint32_t ch_fwd;      /* RPWM */
     TIM_HandleTypeDef *t_rev; uint32_t ch_rev;      /* LPWM */
@@ -182,7 +182,7 @@ int main(void)
   Comm_Init(&comm, &huart3, ControlSet_OnLine, &ctrl);       /* USART3 + DMA */
   ControlSet_Init(&ctrl, &comm);
   for (int i = 0; i < CONTROL_COUNT; i++) {
-    Motor_Init(&motor[i], cfg[i].t_fwd, cfg[i].ch_fwd, cfg[i].t_rev, cfg[i].ch_rev, GPIOB, GPIO_PIN_9, PWM_LIMIT);
+    Motor_Init(&motor[i], cfg[i].t_fwd, cfg[i].ch_fwd, cfg[i].t_rev, cfg[i].ch_rev, GPIOE, GPIO_PIN_15, PWM_LIMIT);
     Encoder_Init(&encoder[i], cfg[i].t_enc, cfg[i].enc_sign);
     PID_Init(&pid[i], 4.2f, 0.0f, 0.0f, (float)PWM_LIMIT);   /* Kp, Ki, Kd mac dinh (GUI se gui lai khi Connect) */
     TrapProfile_Init(&trap[i], cfg[i].vmax, cfg[i].amax);
@@ -247,7 +247,6 @@ int main(void)
   * @brief System Clock Configuration
   * @retval None
   */
-
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
@@ -841,15 +840,26 @@ static void MX_GPIO_Init(void)
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOH_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, GPIO_PIN_9, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin : PE15 */
+  GPIO_InitStruct.Pin = GPIO_PIN_15;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PD9 */
   GPIO_InitStruct.Pin = GPIO_PIN_9;
