@@ -305,7 +305,7 @@ const EMBEDDED_CONFIG = {
 // =====================================================================================================================
 const LAY = {
   beltLen: 1000, beltW: 150, beltZ: 150,
-  cb: { CB1: 70, CB2: 336, CB3: 678 },            // vị trí cảm biến (mm theo X); CB2 sát thanh chặn; CB3 = chỗ gắp + 38
+  cb: { CB2: 336, CB3: 678 },                     // vị trí cảm biến (mm theo X); CB2 sát thanh chặn; CB3 = chỗ gắp + 38 (đã bỏ CB1)
   stopFace: 340,                                   // mặt thanh chặn khi hạ (đầu khay không vượt quá đây)
   station: 302,                                    // tâm khay khi tì sát thanh chặn = vị trí kiểm tra (camera, 2 đầu kim)
   tray: { w: 76, h: 25, wall: 3, floor: 2 }, pcb: 70,
@@ -326,7 +326,7 @@ const TC = { beltV: 60, strokeT: 0.6, cylTimer: 1.0, feedT: 2.0, piVisT: 1.0, le
              cb2Delay: 0.5 };                     // PLC trễ 0,5 s sau CB2 mới dừng băng tải (khay tì sát thanh chặn)
 const MAX_STACK = 10;                              // tháp cao ~270 mm, khay 25 mm -> tối đa 10 phôi
 // Thời gian chờ của PC (giống tab Cài đặt → Thời gian chờ của app master; robot dài hơn vì trục Z chỉ 7 mm/s)
-const TO = { cb1: 10, cb2: 10, cyl: 3, cam: 10, func: 20, cb3: 15, robot: 150, home: 90 };
+const TO = { feed: 5, cb2: 20, cyl: 3, cam: 10, func: 20, cb3: 15, robot: 150, home: 90 };
 const PROG_OF = { "ĐẠT": "Chương trình 1", "LỖI 2": "Chương trình 2", "LỖI 1": "Chương trình 3" };
 const BIN_OF = { "ĐẠT": "DAT", "LỖI 1": "LOI1", "LỖI 2": "LOI2" };
 
@@ -398,7 +398,7 @@ const fmtT = t => { const s = Math.floor(t); return `${String(Math.floor(s / 60)
 // =====================================================================================================================
 const SIM = { t: 0, speed: 1 };
 const IO = {
-  X: { CB1: 0, CB2: 0, CB3: 0, ESTOP_NC: 1 },
+  X: { CB2: 0, CB3: 0, ESTOP_NC: 1 },
   Y: { STEP: 0, BELT: 0, V1: 0, V2: 0, GREEN: 0, AMBER: 0, RED: 0, BUZZ: 0 },
   M: { BELT: 0, FEED: 0, XL1: 0, XL2: 0, ARM_CB2: 0, ARM_CB3: 0, ESTOP: 0, FEEDING: 0,
        XL1_DN: 0, XL1_UP: 1, XL2_DN: 0, XL2_UP: 1 },
@@ -455,8 +455,8 @@ function log(msg, lvl = "INFO") {
 const FLOW_MAIN = [
   ["S0", "Khởi tạo: PC kiểm tra kết nối PLC, Pi, STM32; thu 2 xi lanh; robot về home"],
   ["S1", "Chờ lệnh START"],
-  ["S2", "Hạ xi lanh 1 (thanh chặn) + cấp PCB: động cơ bước quay 1 vòng → chờ 'đã hạ' và CB1"],
-  ["S3", "Băng tải chạy → PCB tì sát thanh chặn; CB2 → PLC trễ 0,5 s rồi dừng băng tải"],
+  ["S2", "Hạ xi lanh 1 (thanh chặn) + cấp PCB: động cơ bước quay 1 vòng → chờ 'đã hạ' và 'cấp phôi xong'"],
+  ["S3", "Cấp xong → băng tải chạy luôn → PCB tì sát thanh chặn; CB2 → PLC trễ 0,5 s rồi dừng băng tải (quá thời gian = kẹt / hết phôi)"],
   ["S4", "Raspberry Pi chụp ảnh, kiểm tra ngoại quan"],
   ["L1", "Ngoại quan LỖI → lưu Lỗi 1, thu xi lanh 1", "br"],
   ["S5", "Xi lanh 2 hạ: 2 đầu kim cấp nguồn cho PCB"],
@@ -554,10 +554,12 @@ function* procAuto() {
     ST.cycleStart = SIM.t; ST.l1Path = false;
     setStep("S2"); log("PC → PLC: hạ xi lanh 1 (thanh chặn, M102) + cấp 1 PCB (M101, động cơ bước quay 1 vòng).");
     IO.M.XL1 = 1; IO.M.FEED = 1;
-    yield W("Xi lanh 1 đã hạ (timer) và CB1 phát hiện PCB", () => IO.M.XL1_DN && IO.X.CB1 && !IO.M.FEEDING, TO.cb1);
-    log("Thanh chặn đã hạ; CB1: có PCB trên băng tải.", "OK");
+    yield W("Động cơ bước bắt đầu cấp phôi", () => IO.M.FEEDING || FEED.running, TO.feed);   // cờ FEEDING bật ở lần quét PLC kế tiếp
+    yield W("Xi lanh 1 đã hạ (timer) và động cơ bước quay xong 1 vòng", () => IO.M.XL1_DN && !IO.M.FEEDING && !FEED.running,
+            TC.feedT + TO.feed);
+    log("Thanh chặn đã hạ; cấp phôi xong (động cơ bước quay đủ 1 vòng).", "OK");
     setStep("S3"); IO.M.ARM_CB2 = 1; IO.M.BELT = 1; log("PC → PLC: băng tải chạy (M100).");
-    yield W("CB2: PCB tì sát thanh chặn, PLC dừng băng tải", () => IO.X.CB2 && !IO.Y.BELT, TO.cb2);
+    yield W("CB2: PCB tì sát thanh chặn, PLC dừng băng tải (quá thời gian = kẹt / hết phôi)", () => IO.X.CB2 && !IO.Y.BELT, TO.cb2);
     log(`PLC: CB2 tác động → trễ ${TC.cb2Delay} s (băng tải ép khay tì sát thanh chặn) rồi dừng băng tải.`, "PLC");
     const tray = trayAtStation();
     setCurrent(tray);
@@ -671,7 +673,6 @@ function* procReset() {
 // =====================================================================================================================
 function readInputs() {
   const on = xs => trays.some(t => t.state === "belt" && Math.abs(t.x - xs) <= LAY.tray.w / 2);
-  IO.X.CB1 = on(LAY.cb.CB1) ? 1 : 0;
   IO.X.CB2 = !FAULT.cb2 && on(LAY.cb.CB2) ? 1 : 0;
   IO.X.CB3 = on(LAY.cb.CB3) ? 1 : 0;
   IO.X.ESTOP_NC = ST.estopBtn ? 0 : 1;
@@ -1118,7 +1119,7 @@ function buildConveyor() {
     mesh(vcyl(5, 140), M.copper, g, x, s * (Wd / 2 + 24), Z - 20);
     mesh(box(24, 20, 14), M.grey, g, x, s * (Wd / 2 + 16), Z + 17);
   }
-  // Cảm biến CB1..CB3 (gắn trên thanh dẫn phía +Y) + tia quét
+  // Cảm biến CB2, CB3 (gắn trên thanh dẫn phía +Y) + tia quét
   G.beams = {};
   for (const [k, x] of Object.entries(LAY.cb)) {
     mesh(box(16, 18, 26), M.black, g, x, Wd / 2 + 18, Z + 22);
@@ -1447,7 +1448,7 @@ function showConclusion(res) {
   $("robNote").textContent = `sẽ chạy ${PROG_OF[res]}`;
 }
 const IO_NAMES = {
-  X: [["X0", "CB1", () => IO.X.CB1], ["X1", "CB2", () => IO.X.CB2], ["X2", "CB3", () => IO.X.CB3], ["X3", "E-Stop (NC)", () => IO.X.ESTOP_NC]],
+  X: [["X1", "CB2", () => IO.X.CB2], ["X2", "CB3", () => IO.X.CB3], ["X3", "E-Stop (NC)", () => IO.X.ESTOP_NC]],
   Y: [["Y0", "Động cơ bước", () => IO.Y.STEP], ["Y1", "Băng tải", () => IO.Y.BELT], ["Y2", "Van XL1", () => IO.Y.V1],
       ["Y3", "Van XL2", () => IO.Y.V2], ["Y4", "Đèn xanh", () => IO.Y.GREEN], ["Y5", "Đèn vàng", () => IO.Y.AMBER],
       ["Y6", "Đèn đỏ", () => IO.Y.RED, "r"], ["Y7", "Còi", () => IO.Y.BUZZ, "r"]],
@@ -1562,6 +1563,7 @@ function bindUI() {
   $("mFeed").onclick = () => manual(function* () {
     if (!FEED.stack.length) { log("Ống cấp hết phôi.", "WARN"); return; }
     IO.M.FEED = 1; log("MANUAL: cấp 1 PCB.");
+    yield W("Động cơ bước bắt đầu cấp phôi", () => IO.M.FEEDING || FEED.running, TO.feed);
     yield W("Cấp phôi xong", () => !IO.M.FEEDING && !FEED.running, TC.feedT + 3);
   });
   document.querySelectorAll("[data-cyl]").forEach(b => b.onclick = () => {

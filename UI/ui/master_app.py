@@ -833,9 +833,9 @@ class MasterApp(ctk.CTk):
         cv.create_rectangle(fx - 32, y - 30, fx + 32, y + bt, fill="", outline="#94a3b8", width=2)
         cv.create_text(fx, y + bt + 14, text="Cấp PCB · 23 tấm", fill=DIM, font=(F, 10))
 
-        # cảm biến CB1/CB2/CB3 — đặt DƯỚI băng tải để phía trên dành cho xi lanh + camera
+        # cảm biến CB2/CB3 (đã bỏ CB1) — đặt DƯỚI băng tải để phía trên dành cho xi lanh + camera
         cx = x0 + (x1 - x0) * 0.50                # trạm kiểm tra (CB2)
-        sensors = (("CB1", x0 + (x1 - x0) * 0.12, False), ("CB2", cx, True), ("CB3", x0 + (x1 - x0) * 0.93, False))
+        sensors = (("CB2", cx, True), ("CB3", x0 + (x1 - x0) * 0.93, False))
         for name, sx, on in sensors:
             cv.create_line(sx, y + bt + 2, sx, y + bt + 14, fill="#94a3b8", width=2)
             cv.create_oval(sx - 7, y + bt + 14, sx + 7, y + bt + 28, fill=GREEN if on else "#e2e8f0",
@@ -843,7 +843,7 @@ class MasterApp(ctk.CTk):
             cv.create_text(sx, y + bt + 38, text=name, fill=TEXT if on else DIM, font=(FB, 10))
         cv.create_text(cx, y + bt + 56, text="#0128 đang test chức năng", fill=AMBER_TEXT, font=(F, 9))
 
-        # PCB đang chờ ở CB1→CB2 (nhỏ) và PCB đang kiểm tra ở trạm (to hơn: có domino + LED 7 đoạn)
+        # PCB đang chạy tới CB2 (nhỏ) và PCB đang kiểm tra ở trạm (to hơn: có domino + LED 7 đoạn)
         px = x0 + (x1 - x0) * 0.27
         cv.create_rectangle(px - 20, y - 10, px + 20, y + 10, fill="#4ade80", outline="#15803d", width=2)
         cv.create_rectangle(cx - 28, y - 10, cx + 28, y + 10, fill="#fde68a", outline=AMBER, width=2)
@@ -1033,7 +1033,8 @@ class MasterApp(ctk.CTk):
 
         to = Card(v, "Thời gian chờ (timeout)", "⏱")
         to.grid(row=0, column=1, sticky="nsew", padx=6)
-        for label, val in (("Chờ cảm biến CB1", "10"), ("Chờ xi lanh xong hành trình", "3"), ("Chờ ảnh camera (Pi)", "10"),
+        for label, val in (("Chờ cấp phôi xong", "5"), ("Chờ PCB tới CB2", "20"), ("Chờ xi lanh xong hành trình", "3"),
+                           ("Chờ ảnh camera (Pi)", "10"),
                            ("Chờ test chức năng", "20"), ("Chờ cảm biến CB3", "10"), ("Chờ robot phân loại", "30")):
             field(to.body, label, val, "s")
         ctk.CTkLabel(to.body, text="Quá thời gian → hệ thống báo lỗi, dừng, chờ Reset (nhánh B của lưu đồ).",

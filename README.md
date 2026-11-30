@@ -364,7 +364,8 @@ trình cho nhóm, **không** phải phần mềm điều khiển thật.
 
 - **Mô hình** (bố trí theo bản 3D SolidWorks của nhóm, kích thước ước lượng từ ảnh CAD):
   - tấm đế cam đỡ toàn bộ hệ thống; băng tải 1000 × 150 mm cao 150 mm, thành bên xanh tím, trụ chỉnh thanh dẫn;
-    3 cảm biến CB1 (x = 70) / CB2 (336, sát thanh chặn) / CB3 (678);
+    2 cảm biến CB2 (x = 336, sát thanh chặn) / CB3 (678). **Đã bỏ CB1** (cấp phôi luôn thành công): động cơ bước quay xong
+    1 vòng là băng tải chạy luôn; nếu kẹt / hết phôi thì quá thời gian chờ CB2 sẽ báo lỗi;
   - cấp phôi tay quay – con trượt (động cơ bước 1 vòng = 1 phôi), hộp chứa phôi màu đen (10 khay);
   - trạm kiểm tra ở x ≈ 300: camera, xi lanh 1 (thanh chặn gỗ, x = 340), xi lanh 2 (2 đầu kim cấp nguồn vào terminal);
   - PCB 70 × 70 trong khay; LED 7 đoạn đếm **0 → 9** khi được cấp nguồn;
