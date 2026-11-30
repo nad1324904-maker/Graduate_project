@@ -125,6 +125,7 @@
   table.bins { width: 100%; border-collapse: collapse; font-size: 12px; }
   table.bins th { color: var(--dim); font-weight: 600; font-size: 11px; text-align: left; padding: 2px 3px; }
   table.bins td { padding: 3px; }
+  select.pill { border: 0; cursor: pointer; font-family: "Segoe UI"; padding: 3px 6px; }
   input.num { width: 52px; padding: 4px; border: 1px solid var(--border); border-radius: 7px; font: 12px "Segoe UI"; }
   #progModal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: flex; align-items: center;
                justify-content: center; z-index: 8; }
@@ -206,7 +207,8 @@
         <div class="sec">Raspberry Pi</div>
         <button class="btn" id="mCap" style="width:100%">📷 Chụp ảnh (kiểm tra ngoại quan)</button>
         <div class="sec">Robot</div>
-        <div class="row"><span class="grow">Loại PCB</span><span class="pill" id="mType">CHƯA XÁC ĐỊNH</span>
+        <div class="row"><span class="grow">Loại PCB</span><select class="pill" id="mType" title="Theo kết quả kiểm tra, hoặc chọn tay để chạy thẳng chương trình robot">
+          <option value="">Theo kết quả: —</option><option>ĐẠT</option><option>LỖI 1</option><option>LỖI 2</option></select>
           <button class="btn small" id="mClear">✕</button></div>
         <div class="pair"><button class="btn primary" id="mSort">🤖 Robot phân loại</button><button class="btn" id="mHome">⌂ Robot về Home</button></div>
         <button class="btn" id="mProg" style="width:100%">📋 Xem step chương trình</button>
@@ -409,7 +411,7 @@ const CYL = [
 ];
 const FEED = { theta: Math.PI, running: false, turned: 0, stack: [], drop: 0 };
 const ST = { mode: "AUTO", sys: "INIT", step: null, stopReq: false, robotPending: null, estopBtn: false, cycleStart: 0, lastCycle: null,
-             firstSort: null, manual: { vis: null, fun: null } };
+             firstSort: null, manual: { vis: null, fun: null, choice: "" } };   // choice: "" = theo kết quả, còn lại = chọn tay
 const STATS = { total: 0, "ĐẠT": 0, "LỖI 1": 0, "LỖI 2": 0 };
 const FAULT = { cb2: false, pi: false, robot: false };
 let trays = [], trayId = 0;
@@ -1524,8 +1526,10 @@ function updateUI() {
   });
   $("mXl1s").textContent = IO.M.XL1_DN ? "· đã hạ" : IO.M.XL1_UP ? "· đã thu" : "· đang chạy…";
   $("mXl2s").textContent = IO.M.XL2_DN ? "· đã hạ" : IO.M.XL2_UP ? "· đã thu" : "· đang chạy…";
-  const t = manualType();
-  setPill("mType", t || "CHƯA XÁC ĐỊNH", t ? { "ĐẠT": "green", "LỖI 1": "amber", "LỖI 2": "red" }[t] : "");
+  const t = manualType(), sel = $("mType");
+  sel.options[0].textContent = `Theo kết quả: ${manualType(true) || "—"}`;
+  if (document.activeElement !== sel) sel.value = ST.manual.choice;
+  sel.className = "pill " + (t ? { "ĐẠT": "green", "LỖI 1": "amber", "LỖI 2": "red" }[t] : "");
   $("btnRefill").disabled = FEED.running || FEED.pending;
   refreshBinUI(); markProgStep();
 }
@@ -1614,17 +1618,21 @@ function bindUI() {
     log(v.result === "OK" ? "Pi: ngoại quan ĐẠT." : v.result === "NG" ? `Pi: ngoại quan LỖI (${v.detail}).` : "Pi: không thấy PCB ở trạm.",
         v.result === "OK" ? "OK" : "WARN");
   });
-  $("mClear").onclick = () => { ST.manual = { vis: null, fun: null }; log("Đã xóa kết quả kiểm tra (MANUAL)."); };
+  $("mClear").onclick = () => { ST.manual = { vis: null, fun: null, choice: "" }; log("Đã xóa kết quả kiểm tra (MANUAL)."); };
+  $("mType").onchange = e => {
+    ST.manual.choice = e.target.value; e.target.blur();
+    log(`Loại PCB: ${e.target.value ? e.target.value + " (chọn tay)" : "theo kết quả kiểm tra"}.`);
+  };
   $("mSort").onclick = () => manual(function* () {
     const t = manualType();
-    if (!t) { log("Chưa xác định loại PCB (chụp ảnh + test chức năng trước) — robot KHÔNG chạy.", "WARN"); return; }
+    if (!t) { log("Chưa xác định loại PCB (chụp ảnh + test chức năng trước, hoặc chọn tay trong ô Loại PCB) — robot KHÔNG chạy.", "WARN"); return; }
     const prog = PROG_OF[t], bin = BIN_OF[t];
     if (STACK.n[bin] >= STACK.max[bin]) { log(`Khay ${BIN_NAME[bin]} đầy (${STACK.n[bin]}/${STACK.max[bin]}) — thay khay rồi bấm "Đã thay khay".`, "WARN"); return; }
     if (!robotRun(prog)) { log(`Robot không chạy được ${prog} (chưa HOME / E-Stop / thiếu chương trình).`, "ERROR"); return; }
-    log(`MANUAL: robot chạy ${prog} (PCB ${t}).`);
+    log(`MANUAL: robot chạy ${prog} (PCB ${t}${ST.manual.choice ? ", chọn tay" : ""}).`);
     yield W(`Robot chạy xong ${prog}`, () => R.state === "idle", TO.robot);
     if (R.fault) { log("Robot FAULT — bấm Robot về Home để HOME lại.", "ERROR"); R.fault = false; R.homed = false; }
-    else ST.manual = { vis: null, fun: null };
+    else ST.manual = { vis: null, fun: null, choice: ST.manual.choice };   // chọn tay: giữ nguyên để bấm lặp lại
   });
   $("mHome").onclick = () => manual(function* () {
     if (!robotHome()) return; log("MANUAL: robot về home.");
@@ -1720,8 +1728,9 @@ function markProgStep() {
   if (renderProg.key !== key) { renderProg.key = key; renderProg(); }          // số tầng đổi: vẽ lại Z của step xếp chồng
 }
 
-function manualType() {
-  const { vis, fun } = ST.manual;
+function manualType(auto = false) {                             // auto = true: bỏ qua chọn tay, chỉ theo kết quả kiểm tra
+  const { vis, fun, choice } = ST.manual;
+  if (choice && !auto) return choice;                                     // chọn tay trong ô Loại PCB
   if (vis === "NG") return "LỖI 1";
   if (vis === "OK" && fun) return fun === "OK" ? "ĐẠT" : "LỖI 2";
   return null;

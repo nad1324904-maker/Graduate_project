@@ -51,6 +51,7 @@ PILL = {  # (nền, chữ) cho nhãn trạng thái dạng viên thuốc
 LOG_COLOR = {"INFO": ACCENT, "OK": GREEN, "WARN": AMBER, "ERROR": RED, "TX": DIM, "RX": "#7c3aed"}
 PI_RESULT = {"PASS": ("ĐẠT", "green"), "FAIL1": ("LỖI 1", "amber"), "FAIL2": ("LỖI 2", "red")}   # kết quả Pi -> loại PCB
 SORT_PROGRAM = {"ĐẠT": "Chương trình 1", "LỖI 2": "Chương trình 2", "LỖI 1": "Chương trình 3"}  # loại PCB -> chương trình robot
+TYPE_AUTO = "Theo kết quả kiểm tra"        # MANUAL: dropdown Loại PCB — mục mặc định (theo kết quả Pi), còn lại là chọn tay
 BIN_KIND = {"DAT": "green", "LOI1": "amber", "LOI2": "red"}                                    # khay chứa -> màu
 
 ctk.set_appearance_mode("light")
@@ -273,6 +274,7 @@ class MasterApp(ctk.CTk):
 
         # kết quả kiểm tra trong chế độ MANUAL (để biết robot phải chạy chương trình nào)
         self._m_result = None                     # "ĐẠT" / "LỖI 1" / "LỖI 2" theo kết quả inspect của Pi
+        self._m_choice = TYPE_AUTO                # dropdown Loại PCB: TYPE_AUTO hoặc loại chọn tay (giữ nguyên sau khi chạy)
         self._cam_demo = 0
         self._fun_demo = 0
         self.auto_panel = self._build_auto_panel(b)
@@ -373,8 +375,12 @@ class MasterApp(ctk.CTk):
         ctk.CTkLabel(r, text="Loại PCB", font=(F, 12), text_color=TEXT).pack(side="left")
         ctk.CTkButton(r, text="✕", width=26, height=24, corner_radius=8, font=(F, 11), fg_color=BTN_SOFT,
                       hover_color=BTN_SOFT_HOVER, command=self._clear_manual_result).pack(side="right")
-        self.type_pill = pill(r, "CHƯA XÁC ĐỊNH", "gray", font_size=10)
-        self.type_pill.pack(side="right", padx=(0, 6))
+        self.type_menu = ctk.CTkOptionMenu(r, values=[TYPE_AUTO, "ĐẠT", "LỖI 1", "LỖI 2"], width=190, height=26,
+                                           corner_radius=8, fg_color=INPUT, button_color=BTN_SOFT,
+                                           button_hover_color=BTN_SOFT_HOVER, text_color=TEXT, font=(F, 11),
+                                           command=self._on_type_choice)
+        self.type_menu.set("Theo kết quả: —")
+        self.type_menu.pack(side="right", padx=(0, 6))
         r = self._pair(p)
         self._btn(r, "🤖  Robot phân loại", self._robot_sort, ACCENT, ACCENT_HOVER
                   ).grid(row=0, column=0, sticky="ew", padx=(0, 3))
@@ -496,22 +502,33 @@ class MasterApp(ctk.CTk):
         self._refresh_pi_ui()
 
     def _pcb_type(self):
-        return self._m_result
+        """Loại PCB robot sẽ phân loại: chọn tay trong dropdown, hoặc theo kết quả kiểm tra của Pi."""
+        return self._m_result if self._m_choice == TYPE_AUTO else self._m_choice
+
+    def _on_type_choice(self, value):
+        self._m_choice = value
+        self._refresh_type()
+        self.log(f"Loại PCB: {value if value == TYPE_AUTO else value + ' (chọn tay)'}.")
 
     def _refresh_type(self):
         t = self._pcb_type()
-        text, kind = ("CHƯA XÁC ĐỊNH", "gray") if t is None else (t, {"ĐẠT": "green", "LỖI 1": "amber", "LỖI 2": "red"}[t])
+        manual = self._m_choice != TYPE_AUTO
+        kind = "gray" if t is None else {"ĐẠT": "green", "LỖI 1": "amber", "LỖI 2": "red"}[t]
         bg, fg = PILL[kind]
-        self.type_pill.configure(text=text, fg_color=bg, text_color=fg)
+        shown = t if manual else f"Theo kết quả: {t or '—'}"
+        self.type_menu.set(shown)
+        self.type_menu.configure(fg_color=bg, text_color=fg)
         if t is None:
             self.conclusion.configure(text="— chưa kiểm tra —", text_color=DIM)
             self._set_pcb_row("robot", "CHỜ", "gray", "sẽ chạy chương trình theo kết quả")
         else:
-            self.conclusion.configure(text=f"PCB {t}", text_color={"green": GREEN, "amber": AMBER, "red": RED}[kind])
+            self.conclusion.configure(text=f"PCB {t}" + (" (chọn tay)" if manual else ""),
+                                      text_color={"green": GREEN, "amber": AMBER, "red": RED}[kind])
             self._set_pcb_row("robot", "SẴN SÀNG", "blue", f"sẽ chạy {SORT_PROGRAM[t]}")
 
     def _clear_manual_result(self):
         self._m_result = None
+        self._m_choice = TYPE_AUTO
         self._set_pcb_row("pi", "CHƯA CÓ", "gray", "chưa có kết quả inspect")
         self._refresh_type()
         self.log("Đã xóa kết quả kiểm tra của PCB hiện tại.")
@@ -519,12 +536,14 @@ class MasterApp(ctk.CTk):
     def _robot_sort(self):
         t = self._pcb_type()
         if t is None:
-            self.log("Chưa xác định được loại PCB (chưa Kiểm tra PCB / Test chức năng) — robot KHÔNG chạy.", "WARN")
+            self.log("Chưa xác định được loại PCB (chưa Kiểm tra PCB / Test chức năng, hoặc chọn tay trong ô Loại PCB) "
+                     "— robot KHÔNG chạy.", "WARN")
             return
         prog = SORT_PROGRAM[t]
+        how = ", chọn tay" if self._m_choice != TYPE_AUTO else ""
         r = self.robot
         if not r._connected():                    # chưa kết nối STM32: giữ phản hồi giả lập như trước
-            self.log(f"Gửi robot chạy {prog} (PCB {t})... (demo — robot chưa kết nối)")
+            self.log(f"Gửi robot chạy {prog} (PCB {t}{how})... (demo — robot chưa kết nối)")
 
             def done():
                 self.log(f"Robot: {prog} xong (demo).", "OK")
@@ -550,7 +569,7 @@ class MasterApp(ctk.CTk):
             return
         self._sort_job = (prog, t)
         self._set_pcb_row("robot", "ĐANG CHẠY", "blue", prog)
-        self.log(f"Robot: START {prog} (PCB {t}).", "OK")
+        self.log(f"Robot: START {prog} (PCB {t}{how}).", "OK")
 
     def _poll_sort_job(self):
         """Theo dõi chương trình robot do nút 'Robot phân loại' khởi động (gọi trong _poll_devices)."""
