@@ -166,7 +166,7 @@ và **nút ⛔ E-STOP** luôn hiện trên thanh đầu tab; log của robot ghi
 | **Vận hành → JOG** | Hai kiểu, chọn bằng nút chuyển trên đầu khung: **Khớp** (J1, J2, J3, Z theo độ/mm) hoặc **Tọa độ** (X, Y, Z theo mm và θ theo độ của đầu công tác, dùng động học ngược). Bên dưới có nút **HOME** (cả 4 trục tìm cảm biến) và nút **Kẹp** (bấm để đóng/mở, chữ trên nút cho biết trạng thái). JOG chỉ hoạt động ở chế độ JOG và sau khi đã HOME |
 | **Vận hành → Operation Monitor** | Vị trí đặt và vị trí thực của từng khớp; TCP (X, Y, Z, θ) theo động học thuận; hàng **Point ▾ / Move Here / Teach Point** để chọn điểm, đi tới điểm và dạy điểm mới mà không phải đổi tab; khung **Move to XYZθ**; trạng thái robot, home, pause, kẹp |
 | **Vận hành → Move to XYZθ** | Nhập tọa độ đầu công tác, GUI tính động học ngược ra góc khớp rồi di chuyển. Nút "⤓ Hiện tại" điền sẵn vị trí đang đứng; ô nào không sửa thì dùng giá trị chính xác (không bị sai số làm tròn), và nếu đích trùng vị trí hiện tại thì không gửi lệnh |
-| **Vận hành → Chạy chương trình** | Nút gạt **Chế độ JOG / CHƯƠNG TRÌNH**, chọn Program, thanh tiến độ, **START / PAUSE–RESUME / RESET** (RESET xóa FAULT bằng `CLEAR`). Bên dưới là danh sách Step, **Step đang chạy được tô sáng** |
+| **Vận hành → Chạy chương trình** | Nút gạt **Chế độ JOG / CHƯƠNG TRÌNH**, chọn Program, thanh tiến độ, **START / PAUSE–RESUME / RESET** (RESET = như nút reset trên board: xóa FAULT/E-STOP và **đặt lại encoder** bằng `ZERO`, vị trí đang đứng thành Home; có hộp xác nhận). Bên dưới là danh sách Step, **Step đang chạy được tô sáng** |
 | **Lập trình → Points** | Danh sách Point, Teach Point (lưu vị trí thực hiện tại), Save Position, đổi tên, xóa (bị chặn nếu Program đang dùng điểm đó) |
 | **Lập trình → Program Editor** | Tạo chương trình gồm các Step: **MOVE** (tới một Point), **GRIP ON/OFF**, **DELAY** (0.1–60 s); sửa, xóa, chèn Step. Ô **Stacking** (xếp chồng) dưới ô Point đánh dấu Step MOVE thả khay vào khay chứa Đạt / Lỗi 1 / Lỗi 2 (mục 6.3, bước 4b) |
 | **Giám sát** | Hình robot 2D nhìn từ trên xuống (tư thế thực, đích, Points, đường đi dự kiến của chương trình) và đồ thị bám quỹ đạo của một trục (mục 5.1) |
@@ -309,7 +309,7 @@ python main.py --scale 0.85    # thu nhỏ giao diện (máy yếu / màn hình 
    **START**. Có thể PAUSE/RESUME bất kỳ lúc nào; nút **■ STOP** trên thanh tiêu đề dừng ngay ở mọi tab.
 6. **Khi có FAULT:**
    - Kiểm tra cơ khí và encoder trước.
-   - Bấm **RESET** (gửi `CLEAR`), rồi **HOME** lại vì trục đã mất mốc vị trí.
+   - Bấm **RESET** (xóa lỗi + đặt lại encoder bằng `ZERO`, không cần nhấn reset trên board), rồi **HOME** lại vì trục đã mất mốc vị trí.
 
 ### 6.4. Mô phỏng 3D (không cần robot)
 

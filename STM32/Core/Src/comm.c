@@ -52,7 +52,11 @@ void Comm_TxCplt(Comm_t *c, UART_HandleTypeDef *huart)
 
 void Comm_Error(Comm_t *c, UART_HandleTypeDef *huart)
 {
-  if (huart == c->huart) c->rx_restart = 1;    /* HAL dung DMA RX khi co loi ORE/FE/NE -> main loop bat lai */
+  if (huart != c->huart) return;
+  if (huart->RxState == HAL_UART_STATE_READY)   /* HAL da dung DMA RX (loi ORE/FE/NE) -> main loop bat lai */
+    c->rx_restart = 1;
+  if (huart->gState == HAL_UART_STATE_READY)    /* DMA TX bi huy giua chung: TxCplt se khong den -> bo co ban, */
+    c->tx_busy = 0;                             /* tx_tail giu nguyen nen tx_pump gui lai doan do */
 }
 
 /* ---------- RX: DMA vong, doc theo NDTR, tach dong ---------- */

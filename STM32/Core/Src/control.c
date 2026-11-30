@@ -297,6 +297,21 @@ static void exec(Control_t *c, const char *cmd, const char *a1, const char *a2, 
     CRIT_EXIT();
     reply(c->comm, cmd, id, NULL);
   }
+  else if (!strcmp(cmd, "ZERO")) {                         /* nhu reset board cho 1 dong co: phanh, tat PID, xoa FAULT,
+                                                              encoder = 0 (vi tri luc cap nguon), mat moc HOME */
+    CRIT_ENTER();
+    c->en = 0; c->busy = 0; c->paused = 0; c->homing = 0; c->homed = 0;
+    c->faulted = 0; c->fault = 0; c->settle_cnt = 0;
+    Motor_Set(c->motor, 0);
+    c->enc->pos = 0; c->enc->vel = 0; c->enc->vfilt = 0.0f;
+    c->enc->wsum = 0; memset(c->enc->win, 0, sizeof c->enc->win);
+    c->goal = 0;
+    TrapProfile_Reset(c->trap, 0.0);
+    PID_Reset(c->pid);
+    c->tel_ready = 0;
+    CRIT_EXIT();
+    reply(c->comm, cmd, id, NULL);
+  }
   else if (!strcmp(cmd, "CLEAR")) {                        /* xoa FAULT da chot (khong tu chay lai) */
     c->faulted = 0;
     reply(c->comm, cmd, id, NULL);

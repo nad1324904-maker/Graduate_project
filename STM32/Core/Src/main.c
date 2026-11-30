@@ -207,9 +207,7 @@ int main(void)
      Truc nao CHUA co cam bien: comment dong HomeSen_Init cua truc do (vong lap Control_SetHome ben duoi tu bo qua).
      Khi do firmware tra "ERR HOMING <id> nosensor" va PC bo qua truc do luc HOME (khong bao loi); truc do giu moc vi tri
      luc cap nguon. Lap xong cam bien thi bo comment la dung. */
-  /* TAM TAT Z de test HOME 3 truc J1/J2/J3: PC bo qua Z (nosensor), Z khong nhan lenh nen PID tat, motor dung yen.
-     Test xong thi bo comment dong duoi. */
-  /* HomeSen_Init(&home_sen[0], GPIOD, GPIO_PIN_14, 60, +1, 60000); */   /* Motor 1: Z  (len)  */
+  HomeSen_Init(&home_sen[0], GPIOD, GPIO_PIN_14, 60, +1, 60000);   /* Motor 1: Z  (len)  */
   HomeSen_Init(&home_sen[1], GPIOD, GPIO_PIN_15, 60, -1, 10000);   /* Motor 2: J1 (giam) */
   HomeSen_Init(&home_sen[2], GPIOD, GPIO_PIN_13, 60, -1, 10000);   /* Motor 3: J2 (giam) */
   HomeSen_Init(&home_sen[3], GPIOD, GPIO_PIN_11, 80, -1, 10000);   /* Motor 4: J3 (giam) */

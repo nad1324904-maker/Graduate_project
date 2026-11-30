@@ -44,7 +44,7 @@ WATCHDOG_MS = 600            # STM32 không nhận được gì quá 0.6 s (= 3 
 LIMIT_EPS = 0.01             # độ / mm: đích vượt giới hạn khớp dưới mức này coi như sai số làm tròn -> kẹp đúng về biên
 TRACE_SECONDS = 60           # giữ 60 s telemetry gần nhất (50 Hz) cho đồ thị / xuất CSV
 # lệnh làm đổi trạng thái chạy/dừng (GRIP cũng tính: Step GRIP chỉ xong khi STM32 đã OK + có dòng S mới)
-MOTION_CMDS = ("GOTO", "JOG", "HOME", "HOMING", "STOP", "PAUSE", "RESUME", "GRIP")
+MOTION_CMDS = ("GOTO", "JOG", "HOME", "HOMING", "STOP", "PAUSE", "RESUME", "GRIP", "ZERO")
 
 ERR_TEXT = {
     "arg": "tham số không hợp lệ",
@@ -352,6 +352,20 @@ class UartRobotBackend(RobotBackendBase):
 
     def is_estop(self):
         return self._any_estop
+
+    def reset_counters(self):
+        """RESET mềm (thay cho nút reset trên board): ESTOP 0 nếu đang E-STOP, rồi ZERO cả 4 động cơ — phanh, xóa FAULT,
+        encoder = 0. Vị trí hiện tại được coi là gốc đổi đơn vị (Settings → Home); robot mất mốc HOME, phải HOME lại."""
+        if self._any_estop:
+            self._send("ESTOP", 0, tag="estop")
+        for motor in AXIS_OF_MOTOR:
+            self._send_motion("ZERO", motor)
+        self._motion_paused = False
+        self._is_homed = False
+        self.target = dict(self._origin)
+        self._resync_pending = True
+        if self._pending_home:
+            self._finish_home(success=False)
 
     def clear_fault(self):
         """Xóa FAULT đã chốt trên cả 4 động cơ (CLEAR). Motor không tự chạy lại; mốc vị trí vẫn là encoder."""

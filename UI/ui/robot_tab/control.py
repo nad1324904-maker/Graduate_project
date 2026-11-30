@@ -161,17 +161,22 @@ class ControlMixin:
             self._log(str(e), "ERROR")
 
     def _on_reset(self):
+        """RESET = như bấm nút reset trên board (không cần rút/cắm lại): dừng chương trình, ESTOP 0 nếu đang E-STOP,
+        ZERO cả 4 động cơ (phanh, xóa FAULT, encoder = 0). Vị trí hiện tại được coi là Home trong Settings."""
+        if self._connected():
+            home = robot_config.load_config()["home_position"]
+            text = ("RESET sẽ xóa lỗi và ĐẶT LẠI ENCODER (giống nhấn nút reset trên board).\n\n"
+                    "Vị trí robot đang đứng sẽ được coi là vị trí Home:\n"
+                    + "   ".join(f"{a} = {home[a]:g}{UNITS[a]}" for a in AXES)
+                    + "\n\nSau đó cần HOME lại (hoặc bật 'Bỏ qua kiểm tra HOME' nếu robot đang đúng tư thế Home). Tiếp tục?")
+            if not messagebox.askyesno("RESET robot", text, parent=self):
+                return
         self.executor.reset()
-        if self._connected() and self.backend.is_estop():
+        if self._connected():
             try:
-                self.backend.reset_estop()     # ESTOP 0: mở khóa + xóa FAULT; robot đã mất mốc vị trí
-                self._log("Đã gửi RESET E-Stop (ESTOP 0) tới STM32. Robot đã mất mốc vị trí — bấm HOME trước khi chạy.", "INFO")
-            except UartError as e:
-                self._log(str(e), "ERROR")
-        elif self._connected() and self.backend.get_status() == RobotStatus.ERROR:
-            try:
-                self.backend.clear_fault()     # CLEAR cả 4 động cơ; không tự chạy lại
-                self._log("Đã gửi CLEAR tới STM32 — FAULT được xóa. Kiểm tra cơ khí/encoder trước khi JOG.", "INFO")
+                self.backend.reset_counters()
+                self._log("RESET: đã xóa lỗi và đặt lại encoder cả 4 trục (ZERO). Robot mất mốc — bấm HOME trước khi chạy.",
+                          "INFO")
             except UartError as e:
                 self._log(str(e), "ERROR")
         self._program_just_completed = False

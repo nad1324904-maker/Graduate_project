@@ -17,6 +17,7 @@ bằng giá trị **Home** trong Settings (đổi tại Connect; trước đây 
 | `STOP <id>` | phanh gấp, tắt PID tại vị trí hiện tại (goal = pos) |
 | `PAUSE <id>` / `RESUME <id>` | giảm tốc theo Amax về điểm dừng rồi giữ / tiếp tục về đích cũ |
 | `LIMIT <id> <min> <max>` | giới hạn hành trình (counts); JOG/GOTO/HOME ngoài khoảng → `ERR … range`. Riêng khi trục đang **ở ngoài** khoảng: chỉ nhận đích **đi vào phía trong** (cùng phía, gần khoảng hơn), không bao giờ cho đi xa thêm |
+| `ZERO <id>` | giống bấm nút reset trên board cho 1 động cơ (không reset chip): phanh, tắt PID, hủy HOMING/PAUSE, xóa FAULT, **encoder = 0** (vị trí lúc cấp nguồn), mất mốc HOME. Không mở khóa E-STOP (dùng `ESTOP 0`) |
 | `CLEAR <id>` | xóa FAULT đã chốt (trong lúc FAULT, JOG/GOTO/HOME bị từ chối `ERR … fault`) |
 | `PID <id> <kp> <ki> <kd>` | hệ số PID (đầu ra = duty PWM 0..4199 trên mỗi count sai số) |
 | `VMAX <id> <n>` / `AMAX <id> <n>` | counts/s, counts/s² |
