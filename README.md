@@ -381,6 +381,9 @@ trình cho nhóm, **không** phải phần mềm điều khiển thật.
   - thẻ PCB hiện tại (ảnh camera Pi chụp, kết quả, kết luận), thống kê, Log.
 - **Lưu đồ** bên trái tô sáng bước đang chạy, kèm thanh thời gian chờ và timeout. Có cả nhánh **Lỗi 1**, nhánh **B**
   (timeout / lỗi thiết bị) và lưu đồ **E-Stop / Reset**.
+- **Chạy gối đầu:** robot nhấc PCB khỏi băng tải (CB3 tắt) là cấp PCB kế tiếp ngay, robot xếp khay song song.
+  Trước khi gắp PCB kế tiếp luôn chờ robot xong việc cũ; STOP / hết phôi thì chờ robot xếp xong PCB cuối rồi mới dừng.
+  Robot chạy xong mà CB3 vẫn sáng (gắp hụt / tuột kẹp) thì báo lỗi.
 - **Khung Tín hiệu PLC** (X / Y / M) cho thấy PC ra lệnh qua bit M, PLC tự liên động:
   - thanh chặn (xi lanh 1) hạ **trước** khi khay tới, khay tì sát thanh chặn để giữ đúng vị trí; CB2 → PLC trễ 0,5 s rồi
     dừng băng tải;

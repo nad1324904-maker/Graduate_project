@@ -408,7 +408,7 @@ const CYL = [
   { v: "V2", dn: "XL2_DN", up: "XL2_UP", lastV: 0, timer: 99, pos: 0 },     // xi lanh 2: đầu kim cấp nguồn
 ];
 const FEED = { theta: Math.PI, running: false, turned: 0, stack: [], drop: 0 };
-const ST = { mode: "AUTO", sys: "INIT", step: null, stopReq: false, estopBtn: false, cycleStart: 0, lastCycle: null,
+const ST = { mode: "AUTO", sys: "INIT", step: null, stopReq: false, robotPending: null, estopBtn: false, cycleStart: 0, lastCycle: null,
              firstSort: null, manual: { vis: null, fun: null } };
 const STATS = { total: 0, "ĐẠT": 0, "LỖI 1": 0, "LỖI 2": 0 };
 const FAULT = { cb2: false, pi: false, robot: false };
@@ -464,8 +464,8 @@ const FLOW_MAIN = [
   ["S7", "Thu xi lanh 1, 2 (ngắt nguồn PCB) → chờ 'đã thu'"],
   ["S8", "Băng tải chạy → chờ CB3 (PLC tự dừng băng tải)"],
   ["F", "Khay chứa đầy → tạm dừng, chờ thay khay rỗng và bấm 'Đã thay khay' (không phải lỗi)", "br"],
-  ["S9", "Robot gắp, xếp chồng vào khay: CT1 Đạt · CT3 Lỗi 1 · CT2 Lỗi 2 (Z + 25 mm × số khay đang có)"],
-  ["S10", "Có lệnh STOP? Có → về Chờ START · Không → PCB kế tiếp"],
+  ["S9", "Chờ robot xếp xong PCB trước (nếu còn) → robot gắp: CT1 Đạt · CT3 Lỗi 1 · CT2 Lỗi 2 (Z + 25 mm × số khay đang có) → chờ CB3 tắt (PCB đã nhấc khỏi băng tải)"],
+  ["S10", "Có lệnh STOP / hết phôi? Có → chờ robot xếp xong rồi về Chờ START · Không → cấp PCB kế tiếp ngay, robot xếp khay song song"],
   ["B", "Lỗi timeout / thiết bị: PC dừng băng tải, động cơ bước, robot; chờ RESET", "err"],
 ];
 const FLOW_ESTOP = [
@@ -550,7 +550,10 @@ function* procInit() {
 function* procAuto() {
   ST.sys = "RUNNING";
   while (true) {
-    if (!FEED.stack.length) { log("Hết phôi trong ống cấp — dừng hệ thống. Nhập số phôi, bấm 'Nạp' rồi START.", "WARN"); break; }
+    if (!FEED.stack.length) {
+      yield* robotWaitDone();
+      log("Hết phôi trong ống cấp — dừng hệ thống. Nhập số phôi, bấm 'Nạp' rồi START.", "WARN"); break;
+    }
     ST.cycleStart = SIM.t; ST.l1Path = false;
     setStep("S2"); log("PC → PLC: hạ xi lanh 1 (thanh chặn, M102) + cấp 1 PCB (M101, động cơ bước quay 1 vòng).");
     IO.M.XL1 = 1; IO.M.FEED = 1;
@@ -600,19 +603,39 @@ function* procAuto() {
       ST.binWait = null; log(`Khay ${BIN_NAME[bin]} đã thay — robot tiếp tục.`, "OK");
     }
     setStep("S9");
+    yield* robotWaitDone();                                     // PCB trước còn đang được xếp vào khay -> chờ xong
     const prog = PROG_OF[result];
     if (!robotRun(prog)) throw new Error(`Không chạy được ${prog}: ${R.layoutErr || "thiếu chương trình"}`);
     log(`PC → STM32: chạy ${prog} (PCB ${result}).`);
     $("robPill").className = "pill blue"; $("robPill").textContent = "ĐANG CHẠY"; $("robNote").textContent = prog;
-    yield W(`Robot chạy xong ${prog}`, () => R.state === "idle", TO.robot);
+    yield W("CB3 tắt: robot đã nhấc PCB khỏi băng tải", () => !IO.X.CB3 || R.state === "idle", TO.robot);
     if (R.fault) throw new Error("STM32 báo FAULT trong lúc robot chạy");
-    $("robPill").className = "pill green"; $("robPill").textContent = "XONG";
+    if (IO.X.CB3) throw new Error(`Robot chạy xong ${prog} nhưng CB3 vẫn thấy PCB (gắp hụt / tuột kẹp)`);
+    ST.robotPending = { prog, id: tray ? tray.id : "?", result };
     ST.lastCycle = SIM.t - ST.cycleStart;
-    log(`Hoàn tất PCB #${tray ? tray.id : "?"} → khay ${result}. Chu kỳ ${ST.lastCycle.toFixed(1)} s.`, "OK");
+    log(`CB3 tắt: PCB #${ST.robotPending.id} đã rời băng tải — robot xếp vào khay ${result} song song với PCB kế tiếp. `
+        + `Chu kỳ ${ST.lastCycle.toFixed(1)} s.`, "OK");
     setStep("S10");
-    if (ST.stopReq) { log("Có lệnh STOP: hệ thống dừng sau khi xong PCB hiện tại.", "WARN"); break; }
+    if (ST.stopReq) {
+      yield* robotWaitDone();
+      log("Có lệnh STOP: hệ thống dừng sau khi xong PCB hiện tại.", "WARN"); break;
+    }
   }
   ST.stopReq = false;
+}
+
+// Chạy gối đầu: robot xếp PCB trước vào khay trong lúc PCB kế tiếp được cấp / kiểm tra. Hàm này chờ robot xong việc đó.
+function robotFinish() {                                         // robot vừa xong PCB đang xếp: ghi Log, xóa cờ
+  const p = ST.robotPending;
+  ST.robotPending = null;
+  $("robPill").className = "pill green"; $("robPill").textContent = "XONG";
+  log(`Hoàn tất PCB #${p.id} → khay ${p.result} (${p.prog}).`, "OK");
+}
+function* robotWaitDone() {
+  if (!ST.robotPending) return;
+  if (R.state !== "idle") yield W(`Robot xếp xong PCB #${ST.robotPending.id} (${ST.robotPending.prog})`, () => R.state === "idle", TO.robot);
+  if (R.fault) throw new Error("STM32 báo FAULT trong lúc robot chạy");
+  robotFinish();
 }
 
 function* piCall(kind) {
@@ -623,7 +646,7 @@ function* piCall(kind) {
 }
 
 function enterError(msg) {
-  abortProc(); PI.cancel(); ST.binWait = null;
+  abortProc(); PI.cancel(); ST.binWait = null; ST.robotPending = null;
   IO.M.BELT = 0; IO.M.ARM_CB2 = 0; IO.M.ARM_CB3 = 0; FEED.running = false; IO.M.FEEDING = 0;
   robotStop();
   ST.sys = "ERROR"; setStep("B");
@@ -631,7 +654,7 @@ function enterError(msg) {
 }
 
 function onEstop() {
-  abortProc(); PI.cancel(); ST.binWait = null;
+  abortProc(); PI.cancel(); ST.binWait = null; ST.robotPending = null;
   R.estop = true; R.homed = false; R.motion = null; R.prog = null; R.state = "idle";
   ST.sys = "ESTOP"; setStep("E1");
   log("E-STOP! PLC dừng băng tải, động cơ bước, khóa van khí (xi lanh giữ nguyên), ngắt nguồn robot. "
@@ -674,7 +697,8 @@ function* procReset() {
 function readInputs() {
   const on = xs => trays.some(t => t.state === "belt" && Math.abs(t.x - xs) <= LAY.tray.w / 2);
   IO.X.CB2 = !FAULT.cb2 && on(LAY.cb.CB2) ? 1 : 0;
-  IO.X.CB3 = on(LAY.cb.CB3) ? 1 : 0;
+  IO.X.CB3 = on(LAY.cb.CB3) || trays.some(t => t.state === "held" && t.z < LAY.beltZ + 10
+                                         && Math.abs(t.x - LAY.cb.CB3) <= LAY.tray.w / 2) ? 1 : 0;   // kẹp rồi nhưng chưa nhấc lên
   IO.X.ESTOP_NC = ST.estopBtn ? 0 : 1;
 }
 let interlockLogged = false;
@@ -1402,6 +1426,10 @@ function step(h) {
   if (IO.Y.BELT) BELT_POS += TC.beltV * h;
   physics(h);
   robotTick(h);
+  if (ST.robotPending && PROC.kind === "auto") {                 // robot đang xếp PCB trước (chạy gối đầu)
+    if (R.fault) procFail("STM32 báo FAULT trong lúc robot xếp khay");
+    else if (R.state === "idle" && !(PROC.wait && PROC.wait.label.startsWith("Robot xếp xong"))) robotFinish();
+  }
   PI.tick(h);
   if (ST.sys === "ESTOP") { const e = ST.estopBtn ? "E2" : "E3"; if (ST.step !== e) setStep(e); }
   procTick();
@@ -1745,7 +1773,9 @@ function runSelftest() {
   for (const t of [...trays]) removeTray(t); FEED.stack = []; refill();
   STACK.layerH = 25; for (const k in BINS) { BINS[k] = []; STACK.n[k] = 0; STACK.max[k] = maxLayers(); }   // không dùng số đã lưu
   const out = { events: [] }; const t0 = SIM.t;
-  const run = (sec, until) => { const end = SIM.t + sec; while (SIM.t < end) { step(0.02); if (until && until()) return true; } return false; };
+  const run = (sec, until) => { const end = SIM.t + sec; while (SIM.t < end) { step(0.02);
+    if (ST.robotPending && R.state === "running" && (FEED.running || IO.Y.BELT)) out.overlap = true;   // chạy gối đầu
+    if (until && until()) return true; } return false; };
   out.initOk = run(120, () => ST.sys === "READY");
   $("btnStart").onclick();
   out.sorted4 = run(900, () => STATS.total >= 4);
@@ -1782,7 +1812,7 @@ function runSelftest() {
   out.stats = { ...STATS }; out.simSeconds = +(SIM.t - t0).toFixed(1);
   out.binCheck = trays.filter(t => t.state === "bin").every(t => t.result && BIN_OF[t.result] && BINS[BIN_OF[t.result]].includes(t));
   out.errors = [...$("log").querySelectorAll(".ERROR")].length;
-  out.ok = out.initOk && out.sorted4 && out.estopState === "ESTOP" && out.resetOk && out.sorted7 && out.stopOk && out.cb2Error
+  out.ok = out.initOk && out.overlap && out.sorted4 && out.estopState === "ESTOP" && out.resetOk && out.sorted7 && out.stopOk && out.cb2Error
            && out.reset2Ok && out.l1Sorted && out.l1Skipped && out.robotFaultError && out.reset3Ok && out.binCheck
            && out.stackZ && out.binWaitSeen && out.waitNoLand && out.afterReplace && out.layer1Z && out.stop2Ok;
   $("selftest").hidden = false; $("selftest").textContent = JSON.stringify(out, null, 1);
