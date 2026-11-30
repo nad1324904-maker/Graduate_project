@@ -253,7 +253,7 @@
         <span class="note">/ 10</span><button class="btn" id="btnRefill" style="margin-left:auto">📦 Nạp</button></div>
       <div class="note">Nạp thêm cho đủ số phôi đã nhập (tháp chứa tối đa 10 khay).</div>
       <div class="sec">Gây lỗi (xem hệ thống xử lý)</div>
-      <label class="row"><input type="checkbox" id="fCB2"> Cảm biến CB2 hỏng (không tác động)</label>
+      <label class="row"><input type="checkbox" id="fCB1"> Cảm biến CB1 hỏng (không tác động)</label>
       <label class="row"><input type="checkbox" id="fPi"> Raspberry Pi không phản hồi</label>
       <button class="btn" id="btnFaultRobot" style="width:100%">⚠ Robot báo FAULT ở lần di chuyển kế tiếp</button>
     </div>
@@ -307,7 +307,7 @@ const EMBEDDED_CONFIG = {
 // =====================================================================================================================
 const LAY = {
   beltLen: 1000, beltW: 150, beltZ: 150,
-  cb: { CB2: 336, CB3: 678 },                     // vị trí cảm biến (mm theo X); CB2 sát thanh chặn; CB3 = chỗ gắp + 38 (đã bỏ CB1)
+  cb: { CB1: 336, CB2: 678 },                     // vị trí cảm biến (mm theo X); CB1 sát thanh chặn; CB2 = chỗ gắp + 38 (đã bỏ cảm biến đầu băng tải)
   stopFace: 340,                                   // mặt thanh chặn khi hạ (đầu khay không vượt quá đây)
   station: 302,                                    // tâm khay khi tì sát thanh chặn = vị trí kiểm tra (camera, 2 đầu kim)
   tray: { w: 76, h: 25, wall: 3, floor: 2 }, pcb: 70,
@@ -319,16 +319,16 @@ const LAY = {
   bins: { DAT: { x: 800, y: -150 }, LOI1: { x: 800, y: -260 }, LOI2: { x: 800, y: -370 } },
   binSize: 110,                                    // hộp chứa hở 110 × 110 mm (khay vàng 76 mm nằm giữa)
   binFloor: 85,                                    // mặt đáy hộp chứa (bàn cao 80 + đáy 5) — tầng 1 nằm ở đây
-  zUp: 240, zDn: 155,                              // TCP: độ cao di chuyển / độ cao gắp ở CB3
+  zUp: 240, zDn: 155,                              // TCP: độ cao di chuyển / độ cao gắp ở CB2
   zPlace: 45 + 3 + 5,                              // TCP thả tầng 1: đáy khay cách mặt đỡ 3 mm (đầu ngón cao hơn đáy khay 5 mm)
-  pick: { x: 640, y: 0 },                          // chỗ robot gắp khay trên băng tải (băng dừng nhờ CB3)
+  pick: { x: 640, y: 0 },                          // chỗ robot gắp khay trên băng tải (băng dừng nhờ CB2)
 };
 // Thông số thời gian (giả định hợp lý; đổi ở đây)
 const TC = { beltV: 60, strokeT: 0.6, cylTimer: 1.0, feedT: 2.0, piVisT: 1.0, ledStep: 0.5, piStall: 2.0, gripT: 0.3,
-             cb2Delay: 0.5 };                     // PLC trễ 0,5 s sau CB2 mới dừng băng tải (khay tì sát thanh chặn)
+             cb1Delay: 0.5 };                     // PLC trễ 0,5 s sau CB1 mới dừng băng tải (khay tì sát thanh chặn)
 const MAX_STACK = 10;                              // tháp cao ~270 mm, khay 25 mm -> tối đa 10 phôi
 // Thời gian chờ của PC (giống tab Cài đặt → Thời gian chờ của app master; robot dài hơn vì trục Z chỉ 7 mm/s)
-const TO = { feed: 5, cb2: 20, cyl: 3, cam: 10, func: 20, cb3: 15, robot: 150, home: 90 };
+const TO = { feed: 5, cb1: 20, cyl: 3, cam: 10, func: 20, cb2: 15, robot: 150, home: 90 };
 const PROG_OF = { "ĐẠT": "Chương trình 1", "LỖI 2": "Chương trình 2", "LỖI 1": "Chương trình 3" };
 const BIN_OF = { "ĐẠT": "DAT", "LỖI 1": "LOI1", "LỖI 2": "LOI2" };
 
@@ -400,9 +400,9 @@ const fmtT = t => { const s = Math.floor(t); return `${String(Math.floor(s / 60)
 // =====================================================================================================================
 const SIM = { t: 0, speed: 1 };
 const IO = {
-  X: { CB2: 0, CB3: 0, ESTOP_NC: 1 },
+  X: { CB1: 0, CB2: 0, ESTOP_NC: 1 },
   Y: { STEP: 0, BELT: 0, V1: 0, V2: 0, GREEN: 0, AMBER: 0, RED: 0, BUZZ: 0 },
-  M: { BELT: 0, FEED: 0, XL1: 0, XL2: 0, ARM_CB2: 0, ARM_CB3: 0, ESTOP: 0, FEEDING: 0,
+  M: { BELT: 0, FEED: 0, XL1: 0, XL2: 0, ARM_CB1: 0, ARM_CB2: 0, ESTOP: 0, FEEDING: 0,
        XL1_DN: 0, XL1_UP: 1, XL2_DN: 0, XL2_UP: 1 },
 };
 const CYL = [
@@ -413,7 +413,7 @@ const FEED = { theta: Math.PI, running: false, turned: 0, stack: [], drop: 0 };
 const ST = { mode: "AUTO", sys: "INIT", step: null, stopReq: false, robotPending: null, estopBtn: false, cycleStart: 0, lastCycle: null,
              firstSort: null, manual: { vis: null, fun: null, choice: "" } };   // choice: "" = theo kết quả, còn lại = chọn tay
 const STATS = { total: 0, "ĐẠT": 0, "LỖI 1": 0, "LỖI 2": 0 };
-const FAULT = { cb2: false, pi: false, robot: false };
+const FAULT = { cb1: false, pi: false, robot: false };
 let trays = [], trayId = 0;
 const BINS = { DAT: [], LOI1: [], LOI2: [] };       // khay vàng đang nằm trong từng khay chứa (vẽ trên màn hình)
 const BIN_NAME = { DAT: "Đạt", LOI1: "Lỗi 1", LOI2: "Lỗi 2" };
@@ -458,15 +458,15 @@ const FLOW_MAIN = [
   ["S0", "Khởi tạo: PC kiểm tra kết nối PLC, Pi, STM32; thu 2 xi lanh; robot về home"],
   ["S1", "Chờ lệnh START"],
   ["S2", "Hạ xi lanh 1 (thanh chặn) + cấp PCB: động cơ bước quay 1 vòng → chờ 'đã hạ' và 'cấp phôi xong'"],
-  ["S3", "Cấp xong → băng tải chạy luôn → PCB tì sát thanh chặn; CB2 → PLC trễ 0,5 s rồi dừng băng tải (quá thời gian = kẹt / hết phôi)"],
+  ["S3", "Cấp xong → băng tải chạy luôn → PCB tì sát thanh chặn; CB1 → PLC trễ 0,5 s rồi dừng băng tải (quá thời gian = kẹt / hết phôi)"],
   ["S4", "Raspberry Pi chụp ảnh, kiểm tra ngoại quan"],
   ["L1", "Ngoại quan LỖI → lưu Lỗi 1, thu xi lanh 1", "br"],
   ["S5", "Xi lanh 2 hạ: 2 đầu kim cấp nguồn cho PCB"],
   ["S6", "Raspberry Pi kiểm tra chức năng: LED 7 đoạn đếm 0 → 9"],
   ["S7", "Thu xi lanh 1, 2 (ngắt nguồn PCB) → chờ 'đã thu'"],
-  ["S8", "Băng tải chạy → chờ CB3 (PLC tự dừng băng tải)"],
+  ["S8", "Băng tải chạy → chờ CB2 (PLC tự dừng băng tải)"],
   ["F", "Khay chứa đầy → tạm dừng, chờ thay khay rỗng và bấm 'Đã thay khay' (không phải lỗi)", "br"],
-  ["S9", "Chờ robot xếp xong PCB trước (nếu còn) → robot gắp: CT1 Đạt · CT3 Lỗi 1 · CT2 Lỗi 2 (Z + 25 mm × số khay đang có) → chờ CB3 tắt (PCB đã nhấc khỏi băng tải)"],
+  ["S9", "Chờ robot xếp xong PCB trước (nếu còn) → robot gắp: CT1 Đạt · CT3 Lỗi 1 · CT2 Lỗi 2 (Z + 25 mm × số khay đang có) → chờ CB2 tắt (PCB đã nhấc khỏi băng tải)"],
   ["S10", "Có lệnh STOP / hết phôi? Có → chờ robot xếp xong rồi về Chờ START · Không → cấp PCB kế tiếp ngay, robot xếp khay song song"],
   ["B", "Lỗi timeout / thiết bị: PC dừng băng tải, động cơ bước, robot; chờ RESET", "err"],
 ];
@@ -563,9 +563,9 @@ function* procAuto() {
     yield W("Xi lanh 1 đã hạ (timer) và động cơ bước quay xong 1 vòng", () => IO.M.XL1_DN && !IO.M.FEEDING && !FEED.running,
             TC.feedT + TO.feed);
     log("Thanh chặn đã hạ; cấp phôi xong (động cơ bước quay đủ 1 vòng).", "OK");
-    setStep("S3"); IO.M.ARM_CB2 = 1; IO.M.BELT = 1; log("PC → PLC: băng tải chạy (M100).");
-    yield W("CB2: PCB tì sát thanh chặn, PLC dừng băng tải (quá thời gian = kẹt / hết phôi)", () => IO.X.CB2 && !IO.Y.BELT, TO.cb2);
-    log(`PLC: CB2 tác động → trễ ${TC.cb2Delay} s (băng tải ép khay tì sát thanh chặn) rồi dừng băng tải.`, "PLC");
+    setStep("S3"); IO.M.ARM_CB1 = 1; IO.M.BELT = 1; log("PC → PLC: băng tải chạy (M100).");
+    yield W("CB1: PCB tì sát thanh chặn, PLC dừng băng tải (quá thời gian = kẹt / hết phôi)", () => IO.X.CB1 && !IO.Y.BELT, TO.cb1);
+    log(`PLC: CB1 tác động → trễ ${TC.cb1Delay} s (băng tải ép khay tì sát thanh chặn) rồi dừng băng tải.`, "PLC");
     const tray = trayAtStation();
     setCurrent(tray);
     setStep("S4"); log("PC → Pi: {\"cmd\":\"capture\"} — chụp ảnh, kiểm tra ngoại quan.");
@@ -594,9 +594,9 @@ function* procAuto() {
     }
     if (tray) tray.result = result;
     showConclusion(result);
-    setStep("S8"); IO.M.ARM_CB3 = 1; IO.M.BELT = 1; log("PC → PLC: băng tải chạy tới vị trí gắp.");
-    yield W("CB3: PCB tới vị trí gắp", () => IO.X.CB3 && !IO.Y.BELT, TO.cb3);
-    log("PLC: CB3 tác động → dừng băng tải.", "PLC");
+    setStep("S8"); IO.M.ARM_CB2 = 1; IO.M.BELT = 1; log("PC → PLC: băng tải chạy tới vị trí gắp.");
+    yield W("CB2: PCB tới vị trí gắp", () => IO.X.CB2 && !IO.Y.BELT, TO.cb2);
+    log("PLC: CB2 tác động → dừng băng tải.", "PLC");
     const bin = BIN_OF[result];
     if (STACK.n[bin] >= STACK.max[bin]) {                       // khay chứa đầy: tạm dừng chờ thay khay (KHÔNG phải lỗi)
       ST.binWait = bin; setStep("F");
@@ -610,12 +610,12 @@ function* procAuto() {
     if (!robotRun(prog)) throw new Error(`Không chạy được ${prog}: ${R.layoutErr || "thiếu chương trình"}`);
     log(`PC → STM32: chạy ${prog} (PCB ${result}).`);
     $("robPill").className = "pill blue"; $("robPill").textContent = "ĐANG CHẠY"; $("robNote").textContent = prog;
-    yield W("CB3 tắt: robot đã nhấc PCB khỏi băng tải", () => !IO.X.CB3 || R.state === "idle", TO.robot);
+    yield W("CB2 tắt: robot đã nhấc PCB khỏi băng tải", () => !IO.X.CB2 || R.state === "idle", TO.robot);
     if (R.fault) throw new Error("STM32 báo FAULT trong lúc robot chạy");
-    if (IO.X.CB3) throw new Error(`Robot chạy xong ${prog} nhưng CB3 vẫn thấy PCB (gắp hụt / tuột kẹp)`);
+    if (IO.X.CB2) throw new Error(`Robot chạy xong ${prog} nhưng CB2 vẫn thấy PCB (gắp hụt / tuột kẹp)`);
     ST.robotPending = { prog, id: tray ? tray.id : "?", result };
     ST.lastCycle = SIM.t - ST.cycleStart;
-    log(`CB3 tắt: PCB #${ST.robotPending.id} đã rời băng tải — robot xếp vào khay ${result} song song với PCB kế tiếp. `
+    log(`CB2 tắt: PCB #${ST.robotPending.id} đã rời băng tải — robot xếp vào khay ${result} song song với PCB kế tiếp. `
         + `Chu kỳ ${ST.lastCycle.toFixed(1)} s.`, "OK");
     setStep("S10");
     if (ST.stopReq) {
@@ -649,7 +649,7 @@ function* piCall(kind) {
 
 function enterError(msg) {
   abortProc(); PI.cancel(); ST.binWait = null; ST.robotPending = null;
-  IO.M.BELT = 0; IO.M.ARM_CB2 = 0; IO.M.ARM_CB3 = 0; FEED.running = false; IO.M.FEEDING = 0;
+  IO.M.BELT = 0; IO.M.ARM_CB1 = 0; IO.M.ARM_CB2 = 0; FEED.running = false; IO.M.FEEDING = 0;
   robotStop();
   ST.sys = "ERROR"; setStep("B");
   log(`LỖI: ${msg}. PC dừng băng tải, động cơ bước, gửi STOP cho STM32. Bấm RESET sau khi khắc phục.`, "ERROR");
@@ -698,24 +698,24 @@ function* procReset() {
 // =====================================================================================================================
 function readInputs() {
   const on = xs => trays.some(t => t.state === "belt" && Math.abs(t.x - xs) <= LAY.tray.w / 2);
-  IO.X.CB2 = !FAULT.cb2 && on(LAY.cb.CB2) ? 1 : 0;
-  IO.X.CB3 = on(LAY.cb.CB3) || trays.some(t => t.state === "held" && t.z < LAY.beltZ + 10
-                                         && Math.abs(t.x - LAY.cb.CB3) <= LAY.tray.w / 2) ? 1 : 0;   // kẹp rồi nhưng chưa nhấc lên
+  IO.X.CB1 = !FAULT.cb1 && on(LAY.cb.CB1) ? 1 : 0;
+  IO.X.CB2 = on(LAY.cb.CB2) || trays.some(t => t.state === "held" && t.z < LAY.beltZ + 10
+                                         && Math.abs(t.x - LAY.cb.CB2) <= LAY.tray.w / 2) ? 1 : 0;   // kẹp rồi nhưng chưa nhấc lên
   IO.X.ESTOP_NC = ST.estopBtn ? 0 : 1;
 }
 let interlockLogged = false;
-const PLC_T = { cb2: 0 };                          // timer trễ dừng băng tải sau CB2
+const PLC_T = { cb1: 0 };                          // timer trễ dừng băng tải sau CB1
 function plcScan(h) {
   const { X, Y, M } = IO;
   if (!X.ESTOP_NC && !M.ESTOP) { M.ESTOP = 1; for (const c of CYL) { c.timer = 0; M[c.dn] = 0; M[c.up] = 0; } }
   if (M.ESTOP) {
-    Y.BELT = 0; Y.STEP = 0; M.BELT = 0; M.FEED = 0; M.ARM_CB2 = 0; M.ARM_CB3 = 0;
+    Y.BELT = 0; Y.STEP = 0; M.BELT = 0; M.FEED = 0; M.ARM_CB1 = 0; M.ARM_CB2 = 0;
     FEED.running = false; M.FEEDING = 0;
   } else {
-    // CB2 (thanh chặn đã hạ sẵn): trễ TC.cb2Delay giây cho băng tải ép khay tì sát thanh chặn rồi mới dừng băng tải
-    if (M.ARM_CB2 && X.CB2) { PLC_T.cb2 += h; if (PLC_T.cb2 >= TC.cb2Delay) { M.BELT = 0; M.ARM_CB2 = 0; } }
-    else PLC_T.cb2 = 0;
-    if (M.ARM_CB3 && X.CB3) { M.BELT = 0; M.ARM_CB3 = 0; }
+    // CB1 (thanh chặn đã hạ sẵn): trễ TC.cb1Delay giây cho băng tải ép khay tì sát thanh chặn rồi mới dừng băng tải
+    if (M.ARM_CB1 && X.CB1) { PLC_T.cb1 += h; if (PLC_T.cb1 >= TC.cb1Delay) { M.BELT = 0; M.ARM_CB1 = 0; } }
+    else PLC_T.cb1 = 0;
+    if (M.ARM_CB2 && X.CB2) { M.BELT = 0; M.ARM_CB2 = 0; }
     Y.BELT = M.BELT;
     if (M.FEED && !FEED.running) {
       if (Math.abs(FEED.theta - Math.PI) < 1e-3) { FEED.running = true; FEED.turned = 0; M.FEEDING = 1; }
@@ -892,7 +892,7 @@ function solvePair(xw, yw, ref, zDown) {           // điểm trên + dưới c�
   throw new Error(`không với tới (${xw.toFixed(0)}, ${yw.toFixed(0)})`);
 }
 // Tên Point dễ hiểu (tên gì cũng được: việc xếp chồng do trường "stack" của Step MOVE quyết định, không phụ thuộc tên)
-const PT = { home: "Chờ (vị trí Home)", pickUp: "Trên chỗ gắp (CB3)", pick: "Gắp khay ở CB3",
+const PT = { home: "Chờ (vị trí Home)", pickUp: "Trên chỗ gắp (CB2)", pick: "Gắp khay ở CB2",
              binUp: k => `Trên khay ${BIN_NAME[k]}`, bin: k => `Thả vào khay ${BIN_NAME[k]}` };
 function buildBuiltinProgram() {
   const pts = { [PT.home]: { ...R.home } };
@@ -902,7 +902,7 @@ function buildBuiltinProgram() {
     const b = solvePair(LAY.bins[k].x, LAY.bins[k].y, gap.up, LAY.zPlace);   // điểm thả = TẦNG 1 (khay chứa rỗng)
     pts[PT.binUp(k)] = b.up; pts[PT.bin(k)] = b.dn;
   }
-  const prog = k => ({ description: `Gắp khay ở CB3, xếp chồng vào khay ${BIN_NAME[k]}`, steps: [
+  const prog = k => ({ description: `Gắp khay ở CB2, xếp chồng vào khay ${BIN_NAME[k]}`, steps: [
     { type: "MOVE", point: PT.pickUp }, { type: "MOVE", point: PT.pick }, { type: "GRIP", action: "ON" },
     { type: "DELAY", seconds: 0.5 }, { type: "MOVE", point: PT.pickUp }, { type: "MOVE", point: PT.binUp(k) },
     { type: "MOVE", point: PT.bin(k), stack: k },                                // stack: cộng Z theo số khay đang có
@@ -1145,7 +1145,7 @@ function buildConveyor() {
     mesh(vcyl(5, 140), M.copper, g, x, s * (Wd / 2 + 24), Z - 20);
     mesh(box(24, 20, 14), M.grey, g, x, s * (Wd / 2 + 16), Z + 17);
   }
-  // Cảm biến CB2, CB3 (gắn trên thanh dẫn phía +Y) + tia quét
+  // Cảm biến CB1, CB2 (gắn trên thanh dẫn phía +Y) + tia quét
   G.beams = {};
   for (const [k, x] of Object.entries(LAY.cb)) {
     mesh(box(16, 18, 26), M.black, g, x, Wd / 2 + 18, Z + 22);
@@ -1478,7 +1478,7 @@ function showConclusion(res) {
   $("robNote").textContent = `sẽ chạy ${PROG_OF[res]}`;
 }
 const IO_NAMES = {
-  X: [["X1", "CB2", () => IO.X.CB2], ["X2", "CB3", () => IO.X.CB3], ["X3", "E-Stop (NC)", () => IO.X.ESTOP_NC]],
+  X: [["X1", "CB1", () => IO.X.CB1], ["X2", "CB2", () => IO.X.CB2], ["X3", "E-Stop (NC)", () => IO.X.ESTOP_NC]],
   Y: [["Y0", "Động cơ bước", () => IO.Y.STEP], ["Y1", "Băng tải", () => IO.Y.BELT], ["Y2", "Van XL1", () => IO.Y.V1],
       ["Y3", "Van XL2", () => IO.Y.V2], ["Y4", "Đèn xanh", () => IO.Y.GREEN], ["Y5", "Đèn vàng", () => IO.Y.AMBER],
       ["Y6", "Đèn đỏ", () => IO.Y.RED, "r"], ["Y7", "Còi", () => IO.Y.BUZZ, "r"]],
@@ -1584,7 +1584,7 @@ function bindUI() {
   $("btnProg").onclick = () => openProgModal(); $("mProg").onclick = () => openProgModal();
   $("progClose").onclick = () => { $("progModal").hidden = true; };
   $("progModal").onclick = e => { if (e.target.id === "progModal") $("progModal").hidden = true; };
-  $("fCB2").onchange = e => { FAULT.cb2 = e.target.checked; log(e.target.checked ? "Gây lỗi: CB2 hỏng." : "CB2 hoạt động lại.", "WARN"); };
+  $("fCB1").onchange = e => { FAULT.cb1 = e.target.checked; log(e.target.checked ? "Gây lỗi: CB1 hỏng." : "CB1 hoạt động lại.", "WARN"); };
   $("fPi").onchange = e => { FAULT.pi = e.target.checked; log(e.target.checked ? "Gây lỗi: Raspberry Pi không phản hồi." : "Raspberry Pi phản hồi lại.", "WARN"); };
   $("btnFaultRobot").onclick = () => { R.faultArm = true; log("Gây lỗi: robot sẽ FAULT ở lần di chuyển kế tiếp khi đang chạy chương trình.", "WARN"); };
   // MANUAL
@@ -1794,8 +1794,8 @@ function runSelftest() {
   startProc("reset", procReset()); out.resetOk = run(120, () => ST.sys === "READY");
   $("btnStart").onclick(); out.sorted7 = run(900, () => STATS.total >= 7);
   $("btnStop").onclick(); out.stopOk = run(300, () => ST.sys === "READY");
-  // Lỗi: CB2 hỏng -> timeout -> nhánh B
-  FAULT.cb2 = true; $("btnStart").onclick(); out.cb2Error = run(120, () => ST.sys === "ERROR"); FAULT.cb2 = false;
+  // Lỗi: CB1 hỏng -> timeout -> nhánh B
+  FAULT.cb1 = true; $("btnStart").onclick(); out.cb1Error = run(120, () => ST.sys === "ERROR"); FAULT.cb1 = false;
   startProc("reset", procReset()); out.reset2Ok = run(120, () => ST.sys === "READY");
   // Nhánh Lỗi 1 (ngoại quan): chỉ nạp phôi lỗi linh kiện
   for (const t of [...FEED.stack]) removeTray(t); FEED.stack = []; $("p1").value = 100; $("p2").value = 0; refill();
@@ -1821,7 +1821,7 @@ function runSelftest() {
   out.stats = { ...STATS }; out.simSeconds = +(SIM.t - t0).toFixed(1);
   out.binCheck = trays.filter(t => t.state === "bin").every(t => t.result && BIN_OF[t.result] && BINS[BIN_OF[t.result]].includes(t));
   out.errors = [...$("log").querySelectorAll(".ERROR")].length;
-  out.ok = out.initOk && out.overlap && out.sorted4 && out.estopState === "ESTOP" && out.resetOk && out.sorted7 && out.stopOk && out.cb2Error
+  out.ok = out.initOk && out.overlap && out.sorted4 && out.estopState === "ESTOP" && out.resetOk && out.sorted7 && out.stopOk && out.cb1Error
            && out.reset2Ok && out.l1Sorted && out.l1Skipped && out.robotFaultError && out.reset3Ok && out.binCheck
            && out.stackZ && out.binWaitSeen && out.waitNoLand && out.afterReplace && out.layer1Z && out.stop2Ok;
   $("selftest").hidden = false; $("selftest").textContent = JSON.stringify(out, null, 1);

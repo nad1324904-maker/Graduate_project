@@ -8,7 +8,7 @@ PLC điều khiển phần cơ khí của dây chuyền:
 - đèn tháp, E-Stop / Reset.
 
 PC (app master trong `UI/`) là master: PC ra lệnh và đọc trạng thái. PLC thực thi lệnh và **tự xử lý** những tín hiệu cần
-phản ứng nhanh (CB2 dừng băng tải, E-Stop). Xem `flow_chart.drawio`.
+phản ứng nhanh (CB1 dừng băng tải, E-Stop). Xem `flow_chart.drawio`.
 
 Thư mục này hiện có **`plc_test_ui.py`**: công cụ thử giao tiếp PC ↔ PLC **trước khi** đưa vào app master.
 
@@ -85,7 +85,7 @@ Ví dụ:
    đúng cổng COM, PLC đã cấp nguồn.
 2. **Đọc M8000:** PLC đang RUN thì = 1. Nếu đọc ra 0 khi PLC đang RUN thì bảng địa chỉ bit không khớp, cần báo lại.
 3. **Đọc D8000:** mặc định = 200 (thời gian watchdog), dùng để xác nhận bảng địa chỉ thanh ghi D đúng.
-4. **Ngõ vào:** kích từng cảm biến / nút bằng tay (CB1–CB3, START / STOP / RESET, E-Stop). Đèn X tương ứng phải sáng.
+4. **Ngõ vào:** kích từng cảm biến / nút bằng tay (CB1, CB2, START / STOP / RESET, E-Stop). Đèn X tương ứng phải sáng.
    Ghi lại nếu đấu dây khác bảng ở mục 5.
 5. **Lệnh M:** thử từng lệnh ở khung 4 (khi ladder đã có phần đọc M, xem mục 5). Quan sát Y và cơ cấu thật:
    - băng tải chạy / dừng;
@@ -93,7 +93,7 @@ Ví dụ:
      (bấm giờ thật một lần hạ / thu để đặt timer, mục 5);
    - cấp 1 PCB.
 6. **Liên động:**
-   - Hạ xi lanh 1 (M102 = ON) rồi cho băng tải chạy với một khay: khay tì sát thanh chặn, CB2 tác động → khoảng 0.5 s
+   - Hạ xi lanh 1 (M102 = ON) rồi cho băng tải chạy với một khay: khay tì sát thanh chặn, CB1 tác động → khoảng 0.5 s
      sau PLC phải tự dừng băng tải (M100 tự về OFF). Khay phải nằm sát thanh chặn, không bị dừng sớm.
    - Nhấn E-Stop → mọi Y tắt, M200 = 1, lệnh M từ PC không còn tác dụng cho tới khi Reset.
 
@@ -107,9 +107,9 @@ Bảng này cũng nằm ở đầu `plc_test_ui.py` (`INPUTS`, `OUTPUTS`, `PC_CM
 
 | X | Tín hiệu | X | Tín hiệu |
 |---|---|---|---|
-| X0 | CB1 · PCB ở đầu băng tải | X4 | Nút START trên tủ |
-| X1 | CB2 · PCB tì sát thanh chặn (trạm kiểm tra) | X5 | Nút STOP trên tủ |
-| X2 | CB3 · PCB tới vị trí gắp | X6 | Nút RESET trên tủ |
+| X0 | (trống · đã bỏ cảm biến đầu băng tải) | X4 | Nút START trên tủ |
+| X1 | CB1 · PCB tì sát thanh chặn (trạm kiểm tra) | X5 | Nút STOP trên tủ |
+| X2 | CB2 · PCB tới vị trí gắp | X6 | Nút RESET trên tủ |
 | X3 | E-Stop (tiếp điểm NC: 1 = bình thường) | | |
 
 > 2 xi lanh **không có cảm biến hành trình**: van luôn cho chạy tối đa, xi lanh luôn đi hết hành trình. Vị trí
@@ -156,7 +156,7 @@ Bảng này cũng nằm ở đầu `plc_test_ui.py` (`INPUTS`, `OUTPUTS`, `PC_CM
 **Yêu cầu với ladder:**
 - **Không** để PC điều khiển thẳng Y. Ladder đọc M100–M112 rồi mới quyết định Y, để liên động luôn nằm ở PLC:
   - E-Stop chặn mọi lệnh;
-  - **CB2 → trễ 0.5 s rồi dừng băng tải** (reset M100). Thanh chặn đã được PC hạ sẵn từ đầu chu kỳ; trong 0.5 s băng tải
+  - **CB1 → trễ 0.5 s rồi dừng băng tải** (reset M100). Thanh chặn đã được PC hạ sẵn từ đầu chu kỳ; trong 0.5 s băng tải
     trượt dưới đáy khay, ép khay tì sát thanh chặn để định vị đúng chỗ cho camera và 2 đầu kim. Dùng timer 100 ms: K5.
     Bước này **không** hạ xi lanh 1 nữa;
   - không hạ xi lanh 2 khi xi lanh 1 chưa hạ xong (M204).

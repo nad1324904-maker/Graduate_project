@@ -113,7 +113,7 @@ Một tay luôn đặt sẵn trên nút **■ STOP**. Chế độ JOG; tạm b�
 
 ## 11. Pick and place thật
 
-- [ ] Teach 1 điểm gắp (tại vị trí dừng băng tải CB3) + 3 điểm thả (đạt / lỗi 1 / lỗi 2), mỗi điểm có điểm "trên" và điểm "dưới"
+- [ ] Teach 1 điểm gắp (tại vị trí dừng băng tải CB2) + 3 điểm thả (đạt / lỗi 1 / lỗi 2), mỗi điểm có điểm "trên" và điểm "dưới"
 - [ ] Soạn chương trình 1, 2, 3 trong tab Lập trình (có DELAY sau GRIP), chạy từng chương trình bằng tay
 - [ ] Chạy mỗi chương trình **10 lần liên tục**: lần nào gắp hụt / thả lệch? `______`
 - [ ] Đo thời gian một chu kỳ gắp-thả: `______ s` (dùng cho báo cáo và để PC đặt timeout)

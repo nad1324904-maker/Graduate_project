@@ -364,8 +364,8 @@ trình cho nhóm, **không** phải phần mềm điều khiển thật.
 
 - **Mô hình** (bố trí theo bản 3D SolidWorks của nhóm, kích thước ước lượng từ ảnh CAD):
   - tấm đế cam đỡ toàn bộ hệ thống; băng tải 1000 × 150 mm cao 150 mm, thành bên xanh tím, trụ chỉnh thanh dẫn;
-    2 cảm biến CB2 (x = 336, sát thanh chặn) / CB3 (678). **Đã bỏ CB1** (cấp phôi luôn thành công): động cơ bước quay xong
-    1 vòng là băng tải chạy luôn; nếu kẹt / hết phôi thì quá thời gian chờ CB2 sẽ báo lỗi;
+    2 cảm biến CB1 (x = 336, sát thanh chặn) / CB2 (678). **Đã bỏ cảm biến đầu băng tải** (cấp phôi luôn thành công): động cơ bước quay xong
+    1 vòng là băng tải chạy luôn; nếu kẹt / hết phôi thì quá thời gian chờ CB1 sẽ báo lỗi;
   - cấp phôi tay quay – con trượt (động cơ bước 1 vòng = 1 phôi), hộp chứa phôi màu đen (10 khay);
   - trạm kiểm tra ở x ≈ 300: camera, xi lanh 1 (thanh chặn gỗ, x = 340), xi lanh 2 (2 đầu kim cấp nguồn vào terminal);
   - PCB 70 × 70 trong khay; LED 7 đoạn đếm **0 → 9** khi được cấp nguồn;
@@ -381,21 +381,21 @@ trình cho nhóm, **không** phải phần mềm điều khiển thật.
   - thẻ PCB hiện tại (ảnh camera Pi chụp, kết quả, kết luận), thống kê, Log.
 - **Lưu đồ** bên trái tô sáng bước đang chạy, kèm thanh thời gian chờ và timeout. Có cả nhánh **Lỗi 1**, nhánh **B**
   (timeout / lỗi thiết bị) và lưu đồ **E-Stop / Reset**.
-- **Chạy gối đầu:** robot nhấc PCB khỏi băng tải (CB3 tắt) là cấp PCB kế tiếp ngay, robot xếp khay song song.
+- **Chạy gối đầu:** robot nhấc PCB khỏi băng tải (CB2 tắt) là cấp PCB kế tiếp ngay, robot xếp khay song song.
   Trước khi gắp PCB kế tiếp luôn chờ robot xong việc cũ; STOP / hết phôi thì chờ robot xếp xong PCB cuối rồi mới dừng.
-  Robot chạy xong mà CB3 vẫn sáng (gắp hụt / tuột kẹp) thì báo lỗi.
+  Robot chạy xong mà CB2 vẫn sáng (gắp hụt / tuột kẹp) thì báo lỗi.
 - **Khung Tín hiệu PLC** (X / Y / M) cho thấy PC ra lệnh qua bit M, PLC tự liên động:
-  - thanh chặn (xi lanh 1) hạ **trước** khi khay tới, khay tì sát thanh chặn để giữ đúng vị trí; CB2 → PLC trễ 0,5 s rồi
+  - thanh chặn (xi lanh 1) hạ **trước** khi khay tới, khay tì sát thanh chặn để giữ đúng vị trí; CB1 → PLC trễ 0,5 s rồi
     dừng băng tải;
-  - CB3 → PLC dừng băng tải;
+  - CB2 → PLC dừng băng tải;
   - xi lanh không có cảm biến, "đã hạ / đã thu" là bit timer M204–M207.
 - **Để trình bày:**
   - tốc độ ⏸ / ×0.5 … ×10;
   - tỉ lệ Lỗi 1 / Lỗi 2; ô nhập **số phôi trong ống** (tối đa 10) + nút Nạp;
-  - nút **gây lỗi**: CB2 hỏng, Pi không phản hồi, robot FAULT;
+  - nút **gây lỗi**: CB1 hỏng, Pi không phản hồi, robot FAULT;
   - các góc nhìn Tổng thể / Cấp phôi / Trạm kiểm tra / Robot / Trên xuống.
 - **Robot:** nếu `UI/data/programs.json` có "Chương trình 1 / 2 / 3" (và đủ Point) thì dùng dữ liệu đó (bấm 📂 Mở thư mục
-  UI\data). Không có thì dùng bộ điểm dựng sẵn, tên dễ hiểu: "Trên chỗ gắp (CB3)", "Gắp khay ở CB3", "Trên khay Đạt",
+  UI\data). Không có thì dùng bộ điểm dựng sẵn, tên dễ hiểu: "Trên chỗ gắp (CB2)", "Gắp khay ở CB2", "Trên khay Đạt",
   "Thả vào khay Đạt"… Robot chạy đúng tốc độ cài đặt (trục Z 7 mm/s nên một lần gắp – xếp mất khoảng 1,5 phút; dùng ×5
   cho nhanh). Nút **📋 Xem step chương trình** hiện từng step bằng lời, giá trị khớp và step robot đang chạy.
 - **Xếp chồng vào khay chứa** (app master cũng đã có, xem mục 6.3 bước 4b):
@@ -406,7 +406,7 @@ trình cho nhóm, **không** phải phần mềm điều khiển thật.
     vàng nhấp nháy, không phải lỗi), thay khay rỗng rồi bấm **Đã thay khay**; số đếm sửa tay được và được nhớ khi đóng trang.
 - **Tùy chọn trên đường dẫn:** `mo_phong_he_thong.html#auto&speed=5` (tự START, tốc độ ×5) · `#view=station`
   (góc nhìn ban đầu) · `#prog` (mở sẵn bảng step) · `#selftest` (tự kiểm tra toàn bộ kịch bản: chạy, E-Stop, Reset, STOP,
-  CB2 hỏng, Lỗi 1, robot FAULT, xếp chồng, khay đầy → thay khay).
+  CB1 hỏng, Lỗi 1, robot FAULT, xếp chồng, khay đầy → thay khay).
 
 ---
 

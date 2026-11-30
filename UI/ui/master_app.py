@@ -785,7 +785,7 @@ class MasterApp(ctk.CTk):
     def _build_steps_card(self, parent):
         c = Card(parent, "Tiến trình chu kỳ", "🧭", right_text="theo lưu đồ")
         steps = ("Hạ thanh chặn, cấp PCB", "Băng tải chạy, PCB tì thanh chặn", "Chụp ảnh, kiểm tra ngoại quan",
-                 "Xi lanh 2 cấp nguồn, đếm LED 0 → 9", "Thu 2 xi lanh, chạy tới CB3", "Robot gắp & phân loại", "Hoàn tất, cộng thống kê")
+                 "Xi lanh 2 cấp nguồn, đếm LED 0 → 9", "Thu 2 xi lanh, chạy tới CB2", "Robot gắp & phân loại", "Hoàn tất, cộng thống kê")
         current = 3
         for i, s in enumerate(steps):
             done, now = i < current, i == current
@@ -826,8 +826,8 @@ class MasterApp(ctk.CTk):
         cv.create_line(xc - 11, body_top + 7, xc + 11, body_top + 7, fill=active)
 
     def _draw_line(self):
-        """Sơ đồ dây chuyền (dữ liệu mẫu): cấp PCB → băng tải → trạm kiểm tra (CB2, camera, xi lanh 1 + 2)
-        → CB3 → robot → 3 khay. Xi lanh lấy trạng thái từ self.cyl_down (đổi được ở chế độ MANUAL)."""
+        """Sơ đồ dây chuyền (dữ liệu mẫu): cấp PCB → băng tải → trạm kiểm tra (CB1, camera, xi lanh 1 + 2)
+        → CB2 → robot → 3 khay. Xi lanh lấy trạng thái từ self.cyl_down (đổi được ở chế độ MANUAL)."""
         cv = self.line_canvas
         cv.delete("all")
         w, h = cv.winfo_width(), cv.winfo_height()
@@ -852,9 +852,9 @@ class MasterApp(ctk.CTk):
         cv.create_rectangle(fx - 32, y - 30, fx + 32, y + bt, fill="", outline="#94a3b8", width=2)
         cv.create_text(fx, y + bt + 14, text="Cấp PCB · 23 tấm", fill=DIM, font=(F, 10))
 
-        # cảm biến CB2/CB3 (đã bỏ CB1) — đặt DƯỚI băng tải để phía trên dành cho xi lanh + camera
-        cx = x0 + (x1 - x0) * 0.50                # trạm kiểm tra (CB2)
-        sensors = (("CB2", cx, True), ("CB3", x0 + (x1 - x0) * 0.93, False))
+        # cảm biến CB1/CB2 (đã bỏ cảm biến đầu băng tải) — đặt DƯỚI băng tải để phía trên dành cho xi lanh + camera
+        cx = x0 + (x1 - x0) * 0.50                # trạm kiểm tra (CB1)
+        sensors = (("CB1", cx, True), ("CB2", x0 + (x1 - x0) * 0.93, False))
         for name, sx, on in sensors:
             cv.create_line(sx, y + bt + 2, sx, y + bt + 14, fill="#94a3b8", width=2)
             cv.create_oval(sx - 7, y + bt + 14, sx + 7, y + bt + 28, fill=GREEN if on else "#e2e8f0",
@@ -862,7 +862,7 @@ class MasterApp(ctk.CTk):
             cv.create_text(sx, y + bt + 38, text=name, fill=TEXT if on else DIM, font=(FB, 10))
         cv.create_text(cx, y + bt + 56, text="#0128 đang test chức năng", fill=AMBER_TEXT, font=(F, 9))
 
-        # PCB đang chạy tới CB2 (nhỏ) và PCB đang kiểm tra ở trạm (to hơn: có domino + LED 7 đoạn)
+        # PCB đang chạy tới CB1 (nhỏ) và PCB đang kiểm tra ở trạm (to hơn: có domino + LED 7 đoạn)
         px = x0 + (x1 - x0) * 0.27
         cv.create_rectangle(px - 20, y - 10, px + 20, y + 10, fill="#4ade80", outline="#15803d", width=2)
         cv.create_rectangle(cx - 28, y - 10, cx + 28, y + 10, fill="#fde68a", outline=AMBER, width=2)
@@ -1052,9 +1052,9 @@ class MasterApp(ctk.CTk):
 
         to = Card(v, "Thời gian chờ (timeout)", "⏱")
         to.grid(row=0, column=1, sticky="nsew", padx=6)
-        for label, val in (("Chờ cấp phôi xong", "5"), ("Chờ PCB tới CB2", "20"), ("Chờ xi lanh xong hành trình", "3"),
+        for label, val in (("Chờ cấp phôi xong", "5"), ("Chờ PCB tới CB1", "20"), ("Chờ xi lanh xong hành trình", "3"),
                            ("Chờ ảnh camera (Pi)", "10"),
-                           ("Chờ test chức năng", "20"), ("Chờ cảm biến CB3", "10"), ("Chờ robot phân loại", "30")):
+                           ("Chờ test chức năng", "20"), ("Chờ cảm biến CB2", "10"), ("Chờ robot phân loại", "30")):
             field(to.body, label, val, "s")
         ctk.CTkLabel(to.body, text="Quá thời gian → hệ thống báo lỗi, dừng, chờ Reset (nhánh B của lưu đồ).",
                      font=(F, 10), text_color=DISABLED, wraplength=320, justify="left").pack(anchor="w", pady=(8, 0))

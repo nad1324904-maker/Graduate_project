@@ -6,7 +6,7 @@ plc_test_ui.py — Công cụ THỬ giao tiếp PC ↔ PLC Mitsubishi FX0N qua R
 
 PC nói chuyện với FX0N qua CỔNG LẬP TRÌNH RS422 bằng giao thức FX gốc (9600 baud, 7E1, khung STX ... ETX + tổng kiểm).
 PLC KHÔNG cần viết code giao tiếp: PC đọc/ghi thẳng X, Y, M, S, T, C, D. PC ra lệnh bằng cách ÉP bit M; chương trình
-ladder đọc các bit M đó rồi tự điều khiển Y (nhờ vậy liên động an toàn — E-Stop, CB2 dừng băng tải — vẫn nằm ở PLC).
+ladder đọc các bit M đó rồi tự điều khiển Y (nhờ vậy liên động an toàn — E-Stop, CB1 dừng băng tải — vẫn nằm ở PLC).
 Bảng gán X / Y / M bên dưới (INPUTS, OUTPUTS, PC_CMDS, PLC_STATUS) là ĐỀ XUẤT: sửa theo đấu dây và ladder thật.
 Xem README.md cùng thư mục.
 
@@ -27,7 +27,7 @@ import serial.tools.list_ports
 # Bảng gán tín hiệu — ĐỀ XUẤT, sửa theo đấu dây / ladder thật
 # ============================================================
 INPUTS = {                                   # X đánh số BÁT PHÂN (X0..X7, X10..X17)
-    "X0": "CB1 · PCB ở đầu băng tải", "X1": "CB2 · PCB tì sát thanh chặn", "X2": "CB3 · PCB tới vị trí gắp",
+    "X0": "(trống · đã bỏ cảm biến đầu băng tải)", "X1": "CB1 · PCB tì sát thanh chặn", "X2": "CB2 · PCB tới vị trí gắp",
     "X3": "E-Stop (NC: 1 = bình thường)", "X4": "Nút START (tủ)", "X5": "Nút STOP (tủ)", "X6": "Nút RESET (tủ)",
 }   # 2 xi lanh KHÔNG có cảm biến hành trình (luôn chạy hết hành trình) — "đã hạ / đã thu" là bit M204..M207 do timer
 OUTPUTS = {
@@ -615,7 +615,7 @@ class PlcTestApp(ctk.CTk):
                 btn.pack(side="right")
                 self.cmd_btns.append(btn)
         ctk.CTkLabel(b, text="Ladder phải đọc các bit M này (bit 'xung' bắt cạnh lên bằng PLS/LDP) rồi tự điều khiển Y, "
-                            "kèm liên động: E-Stop chặn mọi lệnh, CB2 → trễ 0.5 s rồi dừng băng tải (thanh chặn đã hạ sẵn). Xi lanh không có "
+                            "kèm liên động: E-Stop chặn mọi lệnh, CB1 → trễ 0.5 s rồi dừng băng tải (thanh chặn đã hạ sẵn). Xi lanh không có "
                             "cảm biến: PLC báo 'đã hạ / đã thu' bằng timer (M204–M207). Xem README.md.",
                      font=(F, 10), text_color=DISABLED, wraplength=380, justify="left", anchor="w").pack(fill="x", pady=(8, 0))
         box = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=10)

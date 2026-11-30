@@ -91,7 +91,7 @@
         <mxCell id="n4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PC ghi lệnh → PLC cho động cơ băng tải chạy" vertex="1">
           <mxGeometry height="60" width="200" x="100" y="410" as="geometry" />
         </mxCell>
-        <mxCell id="n5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PLC trễ 0,5 s sau khi CB2 tác động (băng tải ép PCB tì sát thanh chặn) rồi dừng băng tải (liên động tại PLC)" vertex="1">
+        <mxCell id="n5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PLC trễ 0,5 s sau khi CB1 tác động (băng tải ép PCB tì sát thanh chặn) rồi dừng băng tải (liên động tại PLC)" vertex="1">
           <mxGeometry height="60" width="200" x="100" y="550" as="geometry" />
         </mxCell>
         <mxCell id="n6" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PC gửi lệnh chụp ảnh cho Raspberry" vertex="1">
@@ -109,7 +109,7 @@
         <mxCell id="n10" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PC ghi lệnh → PLC cho động cơ băng tải chạy" vertex="1">
           <mxGeometry height="60" width="200" x="100" y="1510" as="geometry" />
         </mxCell>
-        <mxCell id="n11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PLC dừng băng tải khi CB3 tác động" vertex="1">
+        <mxCell id="n11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="PLC dừng băng tải khi CB2 tác động" vertex="1">
           <mxGeometry height="60" width="200" x="100" y="1650" as="geometry" />
         </mxCell>
         <mxCell id="n3d" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=right;fontColor=#666666;" value="Raspberry phản hồi Đạt (ngoại quan) cho PC" vertex="1">
@@ -124,7 +124,7 @@
         <mxCell id="e1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Xi lanh 1 đã hạ (hết timer hành trình) và động cơ bước quay xong 1 vòng (cấp PCB xong) → PC đọc trạng thái PLC" vertex="1">
           <mxGeometry height="56" width="200" x="388" y="352" as="geometry" />
         </mxCell>
-        <mxCell id="e2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="PCB tì sát thanh chặn, cảm biến 2 tác động (quá thời gian → (B): kẹt / hết phôi)" vertex="1">
+        <mxCell id="e2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="PCB tì sát thanh chặn, cảm biến 1 tác động (quá thời gian → (B): kẹt / hết phôi)" vertex="1">
           <mxGeometry height="56" width="200" x="388" y="474" as="geometry" />
         </mxCell>
         <mxCell id="e3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Băng tải đã dừng → PC đọc trạng thái PLC" vertex="1">
@@ -136,10 +136,10 @@
         <mxCell id="e5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Xi lanh 1, 2 đã thu (hết timer hành trình) → PC đọc trạng thái PLC" vertex="1">
           <mxGeometry height="56" width="200" x="388" y="1434" as="geometry" />
         </mxCell>
-        <mxCell id="e6" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Cảm biến 3 phát hiện PCB → PC đọc trạng thái PLC" vertex="1">
+        <mxCell id="e6" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Cảm biến 2 phát hiện PCB → PC đọc trạng thái PLC" vertex="1">
           <mxGeometry height="40" width="200" x="388" y="1580" as="geometry" />
         </mxCell>
-        <mxCell id="e7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Cảm biến 3 tắt (robot đã nhấc PCB khỏi băng tải) → PC đọc trạng thái PLC; robot tiếp tục xếp PCB vào khay song song với PCB kế tiếp" vertex="1">
+        <mxCell id="e7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Cảm biến 2 tắt (robot đã nhấc PCB khỏi băng tải) → PC đọc trạng thái PLC; robot tiếp tục xếp PCB vào khay song song với PCB kế tiếp" vertex="1">
           <mxGeometry height="76" width="240" x="388" y="2024" as="geometry" />
         </mxCell>
         <mxCell id="e8" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=2;" value="Xi lanh 1 đã thu (hết timer hành trình) → PC đọc trạng thái PLC" vertex="1">
@@ -172,7 +172,7 @@
         <mxCell id="t_no" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;verticalAlign=middle;rounded=0;align=left;fontStyle=1;" value="Có" vertex="1">
           <mxGeometry height="30" width="60" x="388" y="2210" as="geometry" />
         </mxCell>
-        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;dashed=1;" value="&lt;b&gt;Chú thích&lt;/b&gt;&lt;br&gt;• Xi lanh không có cảm biến hành trình, luôn chạy hết hành trình: PLC báo đã hạ / đã thu bằng timer (thời gian hành trình đo thực tế + dự phòng)&lt;br&gt;• Lỗi 1: lỗi ngoại quan; Lỗi 2: lỗi chức năng&lt;br&gt;• &lt;i&gt;Chữ nghiêng&lt;/i&gt;: điều kiện chuyển bước&lt;br&gt;• &lt;font color=&quot;#666666&quot;&gt;Chữ xám&lt;/font&gt;: thiết bị thực hiện bước&lt;br&gt;• PC là master (ra lệnh, đọc trạng thái). PLC thực thi lệnh của PC và tự xử lý tín hiệu cần phản ứng nhanh (cảm biến dừng băng tải, E-Stop). Raspberry, STM32 chỉ phản hồi&lt;br&gt;• Chương trình robot 1/2/3 chạy trên PC; STM32 thực hiện từng lệnh&lt;br&gt;• Mọi bước chờ cảm biến/xi lanh/phản hồi có timeout: quá thời gian → (B) PC báo lỗi, dừng hệ thống, chờ Reset&lt;br&gt;• &lt;font color=&quot;#CC0000&quot;&gt;&lt;b&gt;E-Stop tác động ở BẤT KỲ bước nào&lt;/b&gt;&lt;/font&gt;, ưu tiên cao nhất → xem lưu đồ E-Stop / Reset bên phải&lt;br&gt;• (A), (B): điểm nối với lưu đồ E-Stop / Reset&lt;br&gt;• Chạy gối đầu: cảm biến 3 tắt (PCB đã rời băng tải) là cấp PCB kế tiếp ngay, robot xếp khay song song; trước khi gắp PCB kế tiếp luôn chờ robot xong việc cũ" vertex="1">
+        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;dashed=1;" value="&lt;b&gt;Chú thích&lt;/b&gt;&lt;br&gt;• Xi lanh không có cảm biến hành trình, luôn chạy hết hành trình: PLC báo đã hạ / đã thu bằng timer (thời gian hành trình đo thực tế + dự phòng)&lt;br&gt;• Lỗi 1: lỗi ngoại quan; Lỗi 2: lỗi chức năng&lt;br&gt;• &lt;i&gt;Chữ nghiêng&lt;/i&gt;: điều kiện chuyển bước&lt;br&gt;• &lt;font color=&quot;#666666&quot;&gt;Chữ xám&lt;/font&gt;: thiết bị thực hiện bước&lt;br&gt;• PC là master (ra lệnh, đọc trạng thái). PLC thực thi lệnh của PC và tự xử lý tín hiệu cần phản ứng nhanh (cảm biến dừng băng tải, E-Stop). Raspberry, STM32 chỉ phản hồi&lt;br&gt;• Chương trình robot 1/2/3 chạy trên PC; STM32 thực hiện từng lệnh&lt;br&gt;• Mọi bước chờ cảm biến/xi lanh/phản hồi có timeout: quá thời gian → (B) PC báo lỗi, dừng hệ thống, chờ Reset&lt;br&gt;• &lt;font color=&quot;#CC0000&quot;&gt;&lt;b&gt;E-Stop tác động ở BẤT KỲ bước nào&lt;/b&gt;&lt;/font&gt;, ưu tiên cao nhất → xem lưu đồ E-Stop / Reset bên phải&lt;br&gt;• (A), (B): điểm nối với lưu đồ E-Stop / Reset&lt;br&gt;• Chạy gối đầu: cảm biến 2 tắt (PCB đã rời băng tải) là cấp PCB kế tiếp ngay, robot xếp khay song song; trước khi gắp PCB kế tiếp luôn chờ robot xong việc cũ" vertex="1">
           <mxGeometry height="340" width="340" x="642" y="20" as="geometry" />
         </mxCell>
         <mxCell id="e_start-a1" edge="1" parent="1" source="start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="a1">
