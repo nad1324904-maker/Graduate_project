@@ -44,6 +44,7 @@ WATCHDOG_MS = 600            # STM32 không nhận được gì quá 0.6 s (= 3 
 LIMIT_EPS = 0.01             # độ / mm: đích vượt giới hạn khớp dưới mức này coi như sai số làm tròn -> kẹp đúng về biên
 TRACE_SECONDS = 60           # giữ 60 s telemetry gần nhất (50 Hz) cho đồ thị / xuất CSV
 # lệnh làm đổi trạng thái chạy/dừng (GRIP cũng tính: Step GRIP chỉ xong khi STM32 đã OK + có dòng S mới)
+HOME_ORDER = ("Z", "J1", "J2", "J3")   # HOME lần lượt từng trục theo thứ tự cố định (Z lên đỉnh trước rồi mới xoay tay)
 MOTION_CMDS = ("GOTO", "JOG", "HOME", "HOMING", "STOP", "PAUSE", "RESUME", "GRIP", "ZERO")
 
 ERR_TEXT = {
@@ -100,6 +101,8 @@ class UartRobotBackend(RobotBackendBase):
         self._pending_home = False        # đang HOMING (đã gửi HOMING, chưa xong)
         self._home_failed = False         # có trục báo lỗi trong lần HOMING hiện tại
         self._no_sensor = set()           # trục firmware báo chưa có cảm biến home (bỏ qua khi HOME, không phải lỗi)
+        self._home_queue = []             # các trục còn chờ HOME (theo HOME_ORDER)
+        self._home_axis = None            # trục đang HOMING
         self._is_homed = False            # cả 4 trục báo bit homed trong dòng S
         self._motion_paused = False
 
@@ -488,21 +491,53 @@ class UartRobotBackend(RobotBackendBase):
 
     # ==================== HOME ====================
     def home(self):
-        """HOME = tìm cảm biến home (lệnh HOMING) trên cả 4 động cơ cùng lúc. Mỗi trục chạy chậm về phía cảm biến của nó,
-        chạm thì dừng ngay và firmware đặt vị trí = vị trí home đã cấu hình (main.c). HOME_DONE khi cả 4 trục báo `homed`;
-        HOME_ERROR nếu có trục bị từ chối / FAULT home / bị STOP giữa chừng."""
+        """HOME = tìm cảm biến home (lệnh HOMING) LẦN LƯỢT từng trục theo HOME_ORDER (Z -> J1 -> J2 -> J3): trục sau chỉ
+        bắt đầu khi trục trước đã chạm cảm biến và đứng yên. Mỗi trục chạy chậm về phía cảm biến của nó, chạm thì dừng ngay
+        và firmware đặt vị trí = vị trí home đã cấu hình. Trục chưa có cảm biến (nosensor) được bỏ qua. HOME_DONE khi hết
+        hàng đợi và mọi trục có cảm biến đều `homed`; HOME_ERROR nếu có trục bị từ chối / FAULT / bị STOP giữa chừng
+        (khi đó dừng cả 4 trục, không HOME tiếp các trục sau)."""
         self._home_failed = False
         self._no_sensor = set()
         self._pending_home = True
         self._is_homed = False
+        self._home_queue = list(HOME_ORDER)
+        self._home_axis = None
         try:
             self._restore_full_profiles()          # tốc độ tìm home tính theo VMAX đầy đủ, không theo VMAX đã thu nhỏ khi đồng bộ
-            for motor in AXIS_OF_MOTOR:
-                self._send_motion("HOMING", motor)
+            self._home_next_axis()
         except UartError:
             self._pending_home = False
+            self._home_queue, self._home_axis = [], None
             raise
         self.target = dict(self.actual)
+
+    def _home_next_axis(self):
+        """Gửi HOMING cho trục kế tiếp trong hàng đợi; hết hàng đợi -> kết thúc HOME."""
+        if not self._home_queue:
+            self._home_axis = None
+            if len(self._no_sensor) >= len(AXES):
+                self._report("Không có trục nào được gắn cảm biến home trong firmware (HomeSen_Init ở main.c) — không thể HOME.")
+                self._finish_home(success=False)
+            else:
+                self._finish_home(success=self._is_homed and not self._home_failed)
+            return
+        self._home_axis = self._home_queue.pop(0)
+        if self._on_info:
+            self._on_info(f"HOME: đang tìm cảm biến home trục {self._home_axis}...")
+        self._send_motion("HOMING", MOTOR_OF_AXIS[self._home_axis])
+
+    def _home_axis_ready(self):
+        """Gọi khi robot READY trong lúc HOME: trục hiện tại xong (homed hoặc nosensor) -> trục kế tiếp; còn không -> lỗi."""
+        axis = self._home_axis
+        flags = self._telemetry.get(axis, {}).get("flags", 0) if axis else 0
+        if axis is None or axis in self._no_sensor or (flags & ST_HOMED and not flags & ST_HOMING):
+            try:
+                self._home_next_axis()
+            except UartError:
+                self._home_failed = True
+                self._finish_home(success=False)
+        else:                                    # đứng yên mà chưa chạm cảm biến (bị STOP/tắt PID bên ngoài)
+            self._abort_homing()
 
     def go_home_position(self):
         """(Cách HOME cũ, không dùng cảm biến) đi tới vị trí 0 counts = gốc đổi đơn vị (vị trí lúc cấp nguồn) bằng
@@ -534,17 +569,14 @@ class UartRobotBackend(RobotBackendBase):
     def _on_nosensor(self, axis):
         """Firmware báo trục này chưa có cảm biến home: BỎ QUA (không phải lỗi), các trục còn lại vẫn HOME bình thường.
         Trục bị bỏ qua giữ mốc vị trí lúc cấp nguồn và không tính vào điều kiện 'đã HOME'."""
-        self._no_sensor.add(axis)
-        if len(self._no_sensor) >= len(AXES):
-            self._report("Không có trục nào được gắn cảm biến home trong firmware (HomeSen_Init ở main.c) — không thể HOME.")
-            self._abort_homing()
-            return
+        self._no_sensor.add(axis)             # trục kế tiếp được gửi khi robot READY (_home_axis_ready)
         if self._on_info:
             self._on_info(f"{axis}: chưa có cảm biến home — bỏ qua. {axis} giữ mốc vị trí lúc cấp nguồn "
                           f"(hãy đặt {axis} về vị trí home bằng tay trước khi cấp nguồn).")
 
     def _finish_home(self, success):
         self._pending_home = False
+        self._home_queue, self._home_axis = [], None
         self._resync_pending = True         # vị trí actual vừa được đặt lại theo cảm biến -> target theo actual
         if self._on_home_done:
             self._on_home_done(success)
@@ -752,7 +784,7 @@ class UartRobotBackend(RobotBackendBase):
                 self.target = dict(self.actual)
                 self._resync_pending = False
             if self._pending_home:
-                self._finish_home(success=self._is_homed and not self._home_failed)
+                self._home_axis_ready()          # trục hiện tại xong -> HOME trục kế tiếp (hoặc kết thúc)
 
     # ==================== Trạng thái đọc ra ====================
     def get_actual_position(self):

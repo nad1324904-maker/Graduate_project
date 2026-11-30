@@ -236,7 +236,7 @@ class ControlMixin:
         self._program_just_completed = False
 
     def _on_home_done(self, success):
-        self._log("HOME_DONE — cả 4 trục đã chạm cảm biến home, vị trí đã được đặt theo cảm biến." if success else
+        self._log("HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến." if success else
                   "HOME_ERROR — HOME không hoàn tất (bị hủy, bị từ chối hoặc FAULT). Xem Log phía trên; nếu có FAULT hãy bấm RESET.",
                    "OK" if success else "ERROR")
 
