@@ -56,15 +56,15 @@ class ControlMixin:
         buttons = ctk.CTkFrame(body, fg_color="transparent")
         buttons.pack(fill="x", pady=(8, 8))
         buttons.grid_columnconfigure((0, 1, 2), weight=1, uniform="run")
-        self.start_btn = ctk.CTkButton(buttons, text="▶  START", height=42, corner_radius=10, fg_color=COL_GREEN,
+        self.start_btn = ctk.CTkButton(buttons, text="START", height=42, corner_radius=10, fg_color=COL_GREEN,
                                        hover_color=COL_GREEN_HOVER, font=("Segoe UI Semibold", 13),
                                        command=self._on_start)
         self.start_btn.grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        self.pause_btn = ctk.CTkButton(buttons, text="⏸  PAUSE", height=42, corner_radius=10, fg_color=COL_AMBER,
+        self.pause_btn = ctk.CTkButton(buttons, text="PAUSE", height=42, corner_radius=10, fg_color=COL_AMBER,
                                        hover_color=COL_AMBER_HOVER, font=("Segoe UI Semibold", 13),
                                        command=self._on_pause)
         self.pause_btn.grid(row=0, column=1, sticky="ew", padx=3)
-        self.reset_btn = ctk.CTkButton(buttons, text="⟳  RESET", height=42, corner_radius=10, fg_color=COL_GRAY_BTN,
+        self.reset_btn = ctk.CTkButton(buttons, text="RESET", height=42, corner_radius=10, fg_color=COL_GRAY_BTN,
                                        hover_color=COL_GRAY_BTN_HOVER, font=("Segoe UI Semibold", 13),
                                        command=self._on_reset)
         self.reset_btn.grid(row=0, column=2, sticky="ew", padx=(3, 0))
@@ -198,7 +198,7 @@ class ControlMixin:
             self._program_just_completed = True
         elif new_state == ExecState.RUNNING:
             self._program_just_completed = False
-        self.pause_btn.configure(text="▶  RESUME" if new_state == ExecState.PAUSED else "⏸  PAUSE")
+        self.pause_btn.configure(text="RESUME" if new_state == ExecState.PAUSED else "PAUSE")
         self._refresh_progress_display()
         self._refresh_enabled_states()
 
