@@ -6,7 +6,7 @@
 |---|---|---|
 | `STM32/` | Firmware robot SCARA 4 trục (STM32F407): điều khiển vị trí 1 kHz, quỹ đạo hình thang, PID, home, kẹp, bảo vệ | đã chạy |
 | `UI/` | **App master trên PC** (Python, customtkinter) — app duy nhất của hệ thống: vận hành dây chuyền, tab **Robot** chứa toàn bộ giao diện điều khiển robot | robot, Raspberry Pi: đã chạy · PLC: mới có giao diện |
-| `PLC/` | Chương trình PLC (băng tải, động cơ bước cấp PCB, 2 xi lanh, E-Stop); giao tiếp với PC qua **RS422** (bộ chuyển USB–RS422 → cổng COM). Có tool thử `plc_test_ui.py` | chưa đưa lên |
+| `PLC/` | Chương trình PLC (băng tải, động cơ bước cấp PCB, 2 xi lanh, E-Stop); giao tiếp với PC qua **RS422** (bộ chuyển USB–RS422 → cổng COM). Có tool thử cho người làm PLC `plc_tool.py` (xem `PLC/HUONG_DAN.md`) và bản đầy đủ `plc_test_ui.py` | chưa đưa lên |
 | `Raspberry Pi/` | Xử lý ảnh kiểm tra PCB (PASS / FAIL1 linh kiện / FAIL2 chức năng); giao tiếp với PC qua **TCP/IP**. Có tool thử `pi_tcp_test_ui.py` | giao tiếp đã chạy, đã tích hợp vào app master |
 
 Ngoài ra ở thư mục gốc: [HUONG_DAN_KET_NOI.md](HUONG_DAN_KET_NOI.md) (**hướng dẫn kết nối Pi / robot / PLC với app master**),

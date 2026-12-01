@@ -10,7 +10,10 @@ PLC điều khiển phần cơ khí của dây chuyền:
 PC (app master trong `UI/`) là master: PC ra lệnh và đọc trạng thái. PLC thực thi lệnh và **tự xử lý** những tín hiệu cần
 phản ứng nhanh (CB1 dừng băng tải, E-Stop). Xem `flow_chart.drawio`.
 
-Thư mục này hiện có **`plc_test_ui.py`**: công cụ thử giao tiếp PC ↔ PLC **trước khi** đưa vào app master.
+Thư mục này có 2 công cụ thử, dùng chung giao thức trong `fx_link.py`:
+- **`plc_tool.py`** (bấm đúp `chay_tool.bat`): bản gọn **cho người viết ladder**, chỉ có đèn I/O + nút lệnh, địa chỉ
+  tự điền và lưu vào `plc_io.json`. Hướng dẫn: **`HUONG_DAN.md`**.
+- **`plc_test_ui.py`**: bản đầy đủ cho nhóm phần mềm (đọc / ghi thiết bị bất kỳ, xem khung TX / RX), mô tả bên dưới.
 
 ---
 
