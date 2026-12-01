@@ -1,34 +1,58 @@
 {
-  "TEST": {
+  "Test": {
     "description": "",
     "steps": [
       {
         "type": "MOVE",
-        "point": "P0"
+        "point": "Upper pick"
       },
       {
         "type": "DELAY",
-        "seconds": 3.0
+        "seconds": 0.5
       },
       {
         "type": "MOVE",
-        "point": "P1"
+        "point": "Pick"
       },
       {
         "type": "DELAY",
-        "seconds": 3.0
+        "seconds": 0.5
       },
       {
         "type": "MOVE",
-        "point": "P3"
+        "point": "Upper pick"
       },
       {
         "type": "DELAY",
-        "seconds": 3.0
+        "seconds": 0.5
       },
       {
         "type": "MOVE",
-        "point": "HOME"
+        "point": "Upper place"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.5
+      },
+      {
+        "type": "MOVE",
+        "point": "Place"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.5
+      },
+      {
+        "type": "MOVE",
+        "point": "Upper place"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.5
+      },
+      {
+        "type": "MOVE",
+        "point": "Upper pick"
       }
     ]
   }

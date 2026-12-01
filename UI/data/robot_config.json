@@ -7,16 +7,16 @@
   },
   "joint_limits": {
     "J1": {
-      "min": -30.0,
-      "max": 180.0
+      "min": -92.0,
+      "max": 92.0
     },
     "J2": {
-      "min": -30.0,
-      "max": 180.0
+      "min": -95.0,
+      "max": 95.0
     },
     "J3": {
-      "min": 0.0,
-      "max": 180.0
+      "min": -120.0,
+      "max": 150.0
     },
     "Z": {
       "min": 150.0,
@@ -24,27 +24,39 @@
     }
   },
   "home_position": {
-    "J1": -30.0,
-    "J2": -30.0,
-    "J3": 0.0,
+    "J1": -92.0,
+    "J2": -95.0,
+    "J3": -120.0,
     "Z": 350.0
   },
   "fault_limits": {
     "J1": {
       "trip": 20.0,
-      "home_trip": 1.6
+      "home_trip": 1.6,
+      "stall_pct": 70,
+      "stall_ms": 500,
+      "stall_dist": 0.5
     },
     "J2": {
       "trip": 20.0,
-      "home_trip": 1.6
+      "home_trip": 1.6,
+      "stall_pct": 70,
+      "stall_ms": 500,
+      "stall_dist": 0.5
     },
     "J3": {
       "trip": 20.0,
-      "home_trip": 5.0
+      "home_trip": 5.0,
+      "stall_pct": 70,
+      "stall_ms": 500,
+      "stall_dist": 0.5
     },
     "Z": {
       "trip": 1.4,
-      "home_trip": 0.11
+      "home_trip": 0.11,
+      "stall_pct": 70,
+      "stall_ms": 500,
+      "stall_dist": 0.2
     }
   },
   "encoder": {
@@ -59,14 +71,14 @@
       "direction": "Normal"
     },
     "J3": {
-      "ppr": 76500,
+      "ppr": 200000,
       "gear_ratio": "1:1",
-      "direction": "Normal"
+      "direction": "Reverse"
     },
     "Z": {
-      "ppr": 436800,
+      "ppr": 130250,
       "gear_ratio": "8",
-      "direction": "Normal"
+      "direction": "Reverse"
     }
   },
   "motion_profile": {
@@ -79,12 +91,12 @@
       "amax": 50.0
     },
     "J3": {
-      "vmax": 10.0,
+      "vmax": 30.0,
       "amax": 50.0
     },
     "Z": {
-      "vmax": 7.0,
-      "amax": 50.0
+      "vmax": 3.5,
+      "amax": 10.0
     }
   },
   "pid": {
@@ -101,13 +113,13 @@
       "deadband": 10
     },
     "J3": {
-      "kp": 12.0,
+      "kp": 10.2,
       "ki": 0.0,
       "kd": 0.0,
-      "deadband": 10
+      "deadband": 5
     },
     "Z": {
-      "kp": 12.0,
+      "kp": 4.2,
       "ki": 0.0,
       "kd": 0.0,
       "deadband": 50
