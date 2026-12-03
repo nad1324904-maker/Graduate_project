@@ -11,6 +11,8 @@ thật. Giao thức (PC là client, Pi là server, cổng mặc định 5000):
     capture -> {"id":2,"cmd":"capture","status":"ok","image_size":N}  + N byte JPEG
     inspect -> {"id":3,"cmd":"inspect","status":"ok","result":"PASS"|"FAIL1"|"FAIL2","process_time_ms":123.4, ...}
                (có thể kèm "image_size" + ảnh JPEG đã dùng để kết luận)
+    inspect 2 lần (khi Pi hỗ trợ): {"cmd":"inspect","stage":"visual"}  -> result PASS | FAIL1   (chưa cấp nguồn)
+                                    {"cmd":"inspect","stage":"function"} -> result PASS | FAIL2  (đã hạ xi lanh 2)
     lỗi     -> {"id":N,"status":"error","message":"..."}
 
 PiClient bọc PiLink cho app giao diện: một luồng riêng giữ socket và chạy lệnh TUẦN TỰ (giao thức hỏi–đáp), kết quả
@@ -82,10 +84,10 @@ class PiLink:
             buf += chunk
         return bytes(buf)
 
-    def request(self, cmd, timeout, log):
-        """Gửi lệnh, trả về (dict phản hồi, bytes ảnh hoặc None). log(level, message)."""
+    def request(self, cmd, timeout, log, fields=None):
+        """Gửi lệnh (+ trường thêm, vd {"stage": "visual"}), trả về (dict phản hồi, bytes ảnh hoặc None)."""
         self.seq += 1
-        req = {"id": self.seq, "cmd": cmd}
+        req = {"id": self.seq, "cmd": cmd, **(fields or {})}
         data = json.dumps(req).encode()
         try:
             self.sock.settimeout(3)
@@ -121,7 +123,7 @@ class PiClient:
     """Mọi hàm public gọi từ luồng giao diện; callback cũng chạy ở luồng giao diện (trong poll()).
       connect(host, port, on_done)      on_done(ok: bool, message)
       disconnect()
-      request(cmd, on_done)             on_done(reply: dict | None, image: bytes | None, rtt_ms, error: str | None)
+      request(cmd, on_done, **fields)   on_done(reply: dict | None, image: bytes | None, rtt_ms, error: str | None)
       set_state_callback(cb)            cb(connected: bool, message) — đổi trạng thái kết nối (kể cả mất kết nối)
     """
 
@@ -151,12 +153,13 @@ class PiClient:
     def disconnect(self):
         self._submit("close", None, None)
 
-    def request(self, cmd, on_done=None):
+    def request(self, cmd, on_done=None, **fields):
+        """fields: trường thêm vào JSON lệnh, vd stage="visual"."""
         if not self.connected:
             if on_done:
                 on_done(None, None, 0.0, "Chưa kết nối Raspberry Pi.")
             return
-        self._submit("req", cmd, on_done)
+        self._submit("req", (cmd, fields) if fields else cmd, on_done)
 
     def poll(self):
         """Gọi đều đặn từ luồng giao diện: ghi Log và chạy callback cho các kết quả đã xong."""
@@ -201,7 +204,8 @@ class PiClient:
             message = f"Mất kết nối Raspberry Pi: {err}"
             self._set_state(False, message)
         elif isinstance(err, NoResponse):
-            message = f"Raspberry Pi không phản hồi lệnh {arg} (quá {self.timeouts.get(arg, 10):g} s)."
+            cmd = arg[0] if isinstance(arg, tuple) else arg
+            message = f"Raspberry Pi không phản hồi lệnh {cmd} (quá {self.timeouts.get(cmd, 10):g} s)."
             if kind == "beat":                 # ping lúc rảnh không trả lời: coi như Pi treo -> ngắt
                 self._set_state(False, message)
         elif err is not None:
@@ -231,9 +235,10 @@ class PiClient:
                     raise LinkLost("chưa kết nối")
                 else:
                     quiet = kind == "beat"
+                    cmd, fields = arg if isinstance(arg, tuple) else (arg, None)
                     t0 = time.monotonic()
-                    reply, img = self.link.request(arg, self.timeouts.get(arg, 10),
-                                                   (lambda lv, m: None) if quiet else self._tlog)
+                    reply, img = self.link.request(cmd, self.timeouts.get(cmd, 10),
+                                                   (lambda lv, m: None) if quiet else self._tlog, fields)
                     res = (reply, img, (time.monotonic() - t0) * 1000)
             except Exception as e:  # noqa: BLE001 - mọi lỗi đều báo về giao diện
                 err = e

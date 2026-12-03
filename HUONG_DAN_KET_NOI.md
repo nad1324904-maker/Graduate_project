@@ -6,7 +6,7 @@ App master (`UI/`, chạy `python main.py`) là phần mềm duy nhất trên PC
 |---|---|---|---|
 | **Raspberry Pi** (xử lý ảnh) | **TCP/IP** qua cáp mạng LAN (hoặc WiFi) | tab **Cài đặt → Kết nối thiết bị → Raspberry Pi · TCP/IP** | **chạy thật** |
 | **Robot SCARA** (STM32F407) | UART 115200 qua cáp USB–UART (cổng COM) | tab **Cài đặt → Kết nối thiết bị → Robot SCARA · UART** | **chạy thật** |
-| **PLC** Mitsubishi FX0N | RS422 qua cáp USB–RS422 (cổng COM) | tab **Cài đặt → Kết nối thiết bị → PLC · RS422** | dữ liệu mẫu (đang thử bằng `PLC/thu_bo_phan.py`) |
+| **PLC** Mitsubishi FX0N | RS422 qua cáp USB–RS422 (cổng COM) | tab **Cài đặt → Kết nối thiết bị → PLC · RS422** | **thật** (chương trình v10) |
 
 Trên header của app, mục **🔌 Thiết bị** có chấm **xanh** khi Pi / Robot đang kết nối, **xám** khi chưa.
 
@@ -117,5 +117,11 @@ Chi tiết: [README.md](README.md) mục 6.3 và [CHECKLIST_THU_ROBOT.md](CHECKL
 
 - Cổng lập trình RS422 của FX0N → cáp **USB ↔ RS422 cho Mitsubishi FX** → một cổng COM (**khác** cổng của robot).
   Thông số **9600 baud, 7E1**.
-- App master **chưa** điều khiển PLC thật (nút chỉ ghi Log). Thử giao tiếp bằng `PLC/thu_bo_phan.py`
-  (`pip install customtkinter pyserial`). Bảng địa chỉ I/O: `PLC/dia_chi_v10.py`.
+- Tab **Cài đặt → Kết nối thiết bị → PLC FX0N**: chọn cổng COM của cáp RS422 → **Connect** (cổng được nhớ lại).
+  **Đóng GX Works / `thu_bo_phan.py`** trước: mỗi lúc chỉ một chương trình dùng được cổng.
+- App gửi nhịp M14 mỗi 1 s; đóng app thì tự tắt M10 / M19 / M22–M24.
+- Trước khi START lần đầu sau khi bật nguồn: chỉnh đĩa cấp phôi về gốc rồi **giữ nút RESET trên tủ 3 s**.
+- Công tắc **Pi kiểm tra 2 lần**: TẮT = hạ XL2 rồi gửi 1 lệnh `inspect` (Pi hiện tại); BẬT khi Pi đã hỗ trợ
+  `stage` = `visual` rồi `function`.
+- AUTO chưa nối Pi: hiện nút chọn kết quả tay. Chưa nối robot: PCB tới CB2 thì người lấy ra.
+- Bảng địa chỉ I/O: `PLC/dia_chi_v10.py`; app dùng `PLC/fx0n_pc.py` để giao tiếp.

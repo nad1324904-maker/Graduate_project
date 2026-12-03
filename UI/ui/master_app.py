@@ -10,7 +10,9 @@ Hiện trạng:
   - MANUAL "Robot phân loại": THẬT khi robot đã kết nối + HOME (chạy Chương trình 1/3/2), chưa kết nối thì giả lập.
   - Lịch sử PCB + thẻ Thống kê hôm nay: THẬT — mỗi lần Pi trả kết quả là 1 dòng (core/history_store.py, CSV theo
     ngày ở data/history/, kèm ảnh); robot xếp xong thì cập nhật cột Robot.
-  - PLC, chế độ AUTO, tiến trình chu kỳ: dữ liệu mẫu, các nút chỉ ghi Log (hoặc giả lập phản hồi).
+  - PLC FX0N (v10): THẬT — AUTO / MANUAL / E-Stop / đèn / nút trên tủ / tiến trình chu kỳ (ui/master_plc.py,
+    comm/plc_link.py dùng ../PLC/fx0n_pc.py + dia_chi_v10.py).
+  - Còn mẫu: các nút chỉ ghi Log (hoặc giả lập phản hồi).
 
 Một app duy nhất mở cổng COM của STM32 → phần tự động của master gọi thẳng self.robot.backend / self.robot.executor.
 """
@@ -33,6 +35,7 @@ from core.paths import ROOT_DIR
 from core.program_executor import ExecState, ExecutorError
 from core.program_store import ProgramError
 from core.stack_store import BINS, BIN_LABELS, StackError, StackStore
+from ui.master_plc import PlcMixin
 from ui.robot_panel import ScaraRobotPanel   # import cả ui/theme.py: màu mặc định widget dùng chung với tab Robot
 
 # ============================================================
@@ -106,7 +109,7 @@ class HeaderBadge(ctk.CTkFrame):
 # ============================================================
 # Ứng dụng
 # ============================================================
-class MasterApp(ctk.CTk):
+class MasterApp(PlcMixin, ctk.CTk):
     TABS = (("operate", "🏭", "Vận hành"), ("robot", "🤖", "Robot"),
             ("history", "📋", "Lịch sử"), ("settings", "⚙", "Cài đặt"))
 
@@ -121,9 +124,8 @@ class MasterApp(ctk.CTk):
             pass
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
-        # Xi lanh KHÔNG có cảm biến hành trình, luôn chạy hết hành trình: "đã hạ / đã thu" do PLC tính bằng timer
-        # (thời gian hành trình) và báo qua bit trạng thái. True = đã hạ, False = đã thu.
-        self.cyl_down = {"Xi lanh 1": True, "Xi lanh 2": True}
+        # PLC FX0N (THẬT, ui/master_plc.py): kết nối, AUTO, MANUAL; cài đặt máy ở data/master_settings.json
+        self._plc_init()
         # Raspberry Pi: kết nối THẬT (TCP, giao thức JSON có độ dài — comm/pi_link.py)
         self.pi = PiClient(log=lambda lvl, msg: self.log(f"Pi: {msg}", lvl))
         self.pi.set_state_callback(self._on_pi_state)
@@ -152,10 +154,11 @@ class MasterApp(ctk.CTk):
         self.history.add_listener(self._on_history_changed)
         self._on_history_changed()
         self._show_tab("operate")
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._tick_clock()
         self._poll_devices()
 
-        self.log("Khởi động app master. Robot và Raspberry Pi: kết nối thật ở tab Cài đặt; PLC: dữ liệu mẫu.")
+        self.log("Khởi động app master. PLC, Raspberry Pi, robot: kết nối ở tab Cài đặt → Kết nối thiết bị.")
         if self.history.load_error:
             self.log(f"Lịch sử: {self.history.load_error}", "ERROR")
 
@@ -184,9 +187,10 @@ class MasterApp(ctk.CTk):
         right.pack(side="right", padx=(0, 16), pady=12)
         self.clock = HeaderBadge(right, "🕐", "", "--:--:--")
         self.clock.pack(side="right", padx=(16, 0))
-        self.sys_badge = HeaderBadge(right, "●", "Hệ thống", "AUTO · ĐANG CHẠY", ACCENT)
+        self.sys_badge = HeaderBadge(right, "●", "Hệ thống", "—", DIM)
         self.sys_badge.pack(side="right", padx=(16, 0))
-        HeaderBadge(right, "⏱", "Chu kỳ gần nhất", "12.4 s").pack(side="right", padx=(16, 0))
+        self.cycle_badge = HeaderBadge(right, "⏱", "Chu kỳ gần nhất", "—")
+        self.cycle_badge.pack(side="right", padx=(16, 0))
 
         # trạng thái các slave: luôn thấy ở mọi tab (Connect / Disconnect nằm ở tab Cài đặt)
         dev = ctk.CTkFrame(right, fg_color="transparent")
@@ -194,8 +198,8 @@ class MasterApp(ctk.CTk):
         ctk.CTkLabel(dev, text="🔌 Thiết bị", font=(F, 11), text_color=DIM).pack(anchor="w")
         row = ctk.CTkFrame(dev, fg_color="transparent")
         row.pack(anchor="w")
-        self.dev_dots = {}                        # Pi, Robot: theo kết nối thật (_poll_devices); PLC: mẫu
-        for name, kind in (("PLC", "green"), ("Pi", "gray"), ("Robot", "gray")):
+        self.dev_dots = {}                        # theo kết nối thật (_poll_devices)
+        for name, kind in (("PLC", "gray"), ("Pi", "gray"), ("Robot", "gray")):
             dot = ctk.CTkLabel(row, text="●", font=(F, 12), text_color=PILL[kind][1] if kind != "gray" else DISABLED)
             dot.pack(side="left")
             ctk.CTkLabel(row, text=name, font=(FB, 12), text_color=TEXT).pack(side="left", padx=(3, 10))
@@ -231,7 +235,19 @@ class MasterApp(ctk.CTk):
         self.dev_dots["Pi"].configure(text_color=GREEN if self.pi.connected else DISABLED)
         self.dev_dots["Robot"].configure(text_color=GREEN if self.robot._connected() else DISABLED)
         self._poll_sort_job()
+        self._plc_poll()
         self.after(50, self._poll_devices)
+
+    def _on_close(self):
+        """Đóng app: tắt các bit mức của PLC (M10, M19, M22–M24) rồi mới thoát, để PLC không báo mất nhịp."""
+        if self._auto_gen is not None:
+            self.log("Đang chạy AUTO — bấm STOP và chờ dừng hẳn rồi mới đóng app.", "WARN")
+            return
+        try:
+            self.plc.disconnect()
+        except Exception:  # noqa: BLE001 - đang thoát
+            pass
+        self.destroy()
 
     # ============================================================
     # TAB VẬN HÀNH
@@ -261,10 +277,12 @@ class MasterApp(ctk.CTk):
     def _build_control_card(self, parent):
         c = Card(parent, "Điều khiển hệ thống", "🎛")
         b = c.body
-        estop = ctk.CTkFrame(b, fg_color=GREEN_SOFT, corner_radius=10)
-        estop.pack(fill="x", pady=(0, 8))
-        ctk.CTkLabel(estop, text="E-STOP", font=(FB, 11), text_color=GREEN_TEXT).pack(side="left", padx=12, pady=5)
-        ctk.CTkLabel(estop, text="● Bình thường", font=(FB, 12), text_color=GREEN).pack(side="right", padx=12)
+        self.estop_box = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=10)      # E-Stop trên tủ (PLC X0)
+        self.estop_box.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(self.estop_box, text="E-STOP (tủ điện)", font=(FB, 11), text_color=TEXT
+                     ).pack(side="left", padx=12, pady=5)
+        self.estop_lbl = ctk.CTkLabel(self.estop_box, text="● —", font=(FB, 12), text_color=DIM)
+        self.estop_lbl.pack(side="right", padx=12)
 
         self.mode_seg = ctk.CTkSegmentedButton(
             b, values=["AUTO", "MANUAL"], height=32, font=(FB, 12), command=self._on_mode,
@@ -276,8 +294,6 @@ class MasterApp(ctk.CTk):
         # kết quả kiểm tra trong chế độ MANUAL (để biết robot phải chạy chương trình nào)
         self._m_result = None                     # "ĐẠT" / "LỖI 1" / "LỖI 2" theo kết quả inspect của Pi
         self._m_choice = TYPE_AUTO                # dropdown Loại PCB: TYPE_AUTO hoặc loại chọn tay (giữ nguyên sau khi chạy)
-        self._cam_demo = 0
-        self._fun_demo = 0
         self.auto_panel = self._build_auto_panel(b)
         self.manual_panel = self._build_manual_panel(b)
         self.auto_panel.pack(fill="x")
@@ -304,26 +320,48 @@ class MasterApp(ctk.CTk):
     # ---------------- AUTO ----------------
     def _build_auto_panel(self, parent):
         p = ctk.CTkFrame(parent, fg_color="transparent")
-        self._btn(p, "▶  START", lambda: self.log("START (demo)"), GREEN, GREEN_HOVER, h=44, size=15
-                  ).pack(fill="x", pady=(2, 0))
+        self._btn(p, "START", self._auto_start, GREEN, GREEN_HOVER, h=44, size=15).pack(fill="x", pady=(2, 0))
         r = self._pair(p)
-        self._btn(r, "■  STOP", lambda: self.log("STOP (demo)", "WARN"), RED, RED_HOVER, h=38, size=13
+        self._btn(r, "STOP", self._auto_stop, RED, RED_HOVER, h=38, size=13
                   ).grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        self._btn(r, "⟳  RESET", lambda: self.log("RESET (demo)"), GRAY_BTN, GRAY_BTN_HOVER, h=38, size=13
+        self._btn(r, "RESET", self._system_reset, GRAY_BTN, GRAY_BTN_HOVER, h=38, size=13
                   ).grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
         self._section(p, "Nút trên tủ điện (PLC đọc)")
         r = ctk.CTkFrame(p, fg_color="transparent")
         r.pack(fill="x")
-        for name in ("START", "STOP", "RESET"):
-            pill(r, "○ " + name, "gray", font_size=10).pack(side="left", padx=(0, 6))
+        self.panel_pills = {}
+        for key, name in (("X_START", "START"), ("X_STOP", "STOP"), ("X_RESET", "RESET")):
+            self.panel_pills[key] = pill(r, "○ " + name, "gray", font_size=10)
+            self.panel_pills[key].pack(side="left", padx=(0, 6))
         r = ctk.CTkFrame(p, fg_color="transparent")
         r.pack(fill="x", pady=(6, 0))
         ctk.CTkLabel(r, text="Đèn tháp", font=(F, 12), text_color=TEXT).pack(side="left")
-        ctk.CTkLabel(r, text="● XANH — đang chạy", font=(FB, 12), text_color=GREEN).pack(side="right")
+        self.lamp_lbl = ctk.CTkLabel(r, text="○ tắt", font=(FB, 12), text_color=DIM)
+        self.lamp_lbl.pack(side="right")
 
-        ctk.CTkLabel(p, text="Nút trên tủ điện và nút trên app có cùng tác dụng. STOP: dừng sau khi xong PCB "
-                              "hiện tại. E-Stop chỉ dùng nút cứng. Chỉ đổi sang MANUAL khi hệ thống đã dừng.",
+        # chọn kết quả tay khi AUTO chưa có Raspberry Pi (ẩn, chỉ hiện lúc chờ kết quả)
+        self.result_row = ctk.CTkFrame(p, fg_color=AMBER_SOFT, corner_radius=10)
+        self.result_lbl = ctk.CTkLabel(self.result_row, text="", font=(FB, 11), text_color=AMBER_TEXT, anchor="w")
+        self.result_lbl.pack(fill="x", padx=10, pady=(6, 2))
+        rr = ctk.CTkFrame(self.result_row, fg_color="transparent")
+        rr.pack(fill="x", padx=8, pady=(0, 8))
+        rr.grid_columnconfigure((0, 1, 2), weight=1, uniform="kq")
+        self.result_btns = {}
+        for i, (code, text, col, hov) in enumerate((("PASS", "ĐẠT", GREEN, GREEN_HOVER),
+                                                    ("FAIL1", "LỖI 1", AMBER, AMBER_HOVER),
+                                                    ("FAIL2", "LỖI 2", RED, RED_HOVER))):
+            self.result_btns[code] = self._btn(rr, text, lambda c=code: self._auto_pick_result(c), col, hov, h=30)
+            self.result_btns[code].grid(row=0, column=i, sticky="ew", padx=2)
+
+        self.auto_hint = ctk.CTkLabel(p, text="", font=(F, 11), text_color=TEXT, wraplength=255, justify="left",
+                                      anchor="w")
+        self.auto_hint.pack(fill="x", pady=(10, 0))
+        self.clear_pallet_btn = self._btn(p, "Xóa cờ PCB trên băng", self._clear_pallet_flag, h=30, size=11)
+        self.clear_pallet_btn.pack(fill="x", pady=(6, 0))
+        ctk.CTkLabel(p, text="Nút trên tủ điện và nút trên app có cùng tác dụng, trừ STOP: STOP trên app = dừng sau PCB "
+                              "hiện tại, STOP trên tủ = dừng ngay. RESET = xóa lỗi PLC + RESET robot. Chỉ đổi sang "
+                              "MANUAL khi hệ thống đã dừng.",
                      font=(F, 10), text_color=DISABLED, wraplength=255, justify="left").pack(anchor="w", pady=(10, 0))
         return p
 
@@ -331,36 +369,37 @@ class MasterApp(ctk.CTk):
     def _build_manual_panel(self, parent):
         p = ctk.CTkFrame(parent, fg_color="transparent")
 
-        # ---- PLC: băng tải, động cơ bước cấp PCB, 2 xi lanh (test chức năng = PLC hạ xi lanh 2 cấp nguồn cho PCB) ----
+        # ---- PLC: băng tải (M22), cấp 1 PCB (M25), xi lanh chặn (M23), xi lanh cấp nguồn (M24) — chỉ khi PLC Dừng ----
         self._section(p, "PLC — băng tải & xi lanh")
+        self.man_hint = ctk.CTkLabel(p, text="", font=(F, 10), text_color=AMBER_TEXT, anchor="w", wraplength=255,
+                                     justify="left")
+        self.man_hint.pack(fill="x")
         self.belt_btn = self._btn(p, "⏵  Giữ để chạy băng tải", None, ACCENT, ACCENT_HOVER, h=36)
         self.belt_btn.pack(fill="x", pady=2)
         self.belt_btn.bind("<ButtonPress-1>", lambda e: self._belt(True), add="+")
         self.belt_btn.bind("<ButtonRelease-1>", lambda e: self._belt(False), add="+")
         r = self._pair(p)
-        self._btn(r, "⇥  Cấp 1 PCB", lambda: self.log("Động cơ bước: cấp 1 PCB lên băng tải (demo)")
-                  ).grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        self._btn(r, "⏹  Dừng tất cả", lambda: self.log("MANUAL: dừng băng tải, động cơ bước, robot (demo)", "WARN"),
-                  RED, RED_HOVER).grid(row=0, column=1, sticky="ew", padx=(3, 0))
+        self._btn(r, "⇥  Cấp 1 PCB", self._feed_one).grid(row=0, column=0, sticky="ew", padx=(0, 3))
+        self._btn(r, "⏹  Dừng tất cả", self._stop_all_manual, RED, RED_HOVER
+                  ).grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
         self.cyl_state, self.cyl_seg = {}, {}
-        for name, role in (("Xi lanh 1", "chặn PCB"), ("Xi lanh 2", "cấp nguồn PCB")):
+        for name, role, values in (("Xi lanh 1", "chặn PCB", ["■ Chặn RA", "↧ Thả"]),
+                                   ("Xi lanh 2", "cấp nguồn PCB", ["▲ Nâng", "▼ Hạ"])):
             r = ctk.CTkFrame(p, fg_color="transparent")
             r.pack(fill="x", pady=2)
             box = ctk.CTkFrame(r, fg_color="transparent")
             box.pack(side="left")
             ctk.CTkLabel(box, text=f"{name} · {role}", font=(FB, 12), text_color=TEXT, height=16).pack(anchor="w")
-            low = self.cyl_down[name]
-            st = ctk.CTkLabel(box, text="● đã hạ" if low else "● đã thu", font=(F, 10),
-                              text_color=ACCENT if low else DIM, height=14)
+            st = ctk.CTkLabel(box, text="● —", font=(F, 10), text_color=DIM, height=14)
             st.pack(anchor="w")
             self.cyl_state[name] = st
             seg = ctk.CTkSegmentedButton(
-                r, values=["▲ Thu", "▼ Hạ"], width=140, height=30, font=(FB, 11),
+                r, values=values, width=150, height=30, font=(FB, 11),
                 command=lambda v, n=name: self._cylinder(n, v),
                 fg_color=BTN_SOFT, selected_color=ACCENT_SOFT, selected_hover_color="#bfdbfe",
                 unselected_color=BTN_SOFT, unselected_hover_color=BTN_SOFT_HOVER, text_color=ACCENT_TEXT)
-            seg.set("▼ Hạ" if low else "▲ Thu")
+            seg.set(values[0])
             seg.pack(side="right")
             self.cyl_seg[name] = seg
         self._btn(p, "🔌  Test chức năng (hạ xi lanh 2 cấp nguồn)", self._func_test).pack(fill="x", pady=2)
@@ -390,41 +429,22 @@ class MasterApp(ctk.CTk):
         return p
 
     def _on_mode(self, mode):
+        if self._auto_gen is not None:
+            self.mode_seg.set("AUTO")
+            self.log("Đang chạy AUTO — bấm STOP và chờ dừng hẳn rồi mới đổi chế độ.", "WARN")
+            return
         if mode == "AUTO":
+            if self.plc.connected:
+                for k in ("MAN_BELT", "MAN_STOPPER", "MAN_CONTACT"):     # thôi các lệnh thử tay
+                    self.plc.write(k, False)
             self.manual_panel.pack_forget()
             self.auto_panel.pack(fill="x")
-            self.sys_badge.value.configure(text="AUTO · ĐANG CHẠY", text_color=ACCENT)
         else:
             self.auto_panel.pack_forget()
             self.manual_panel.pack(fill="x")
-            self.sys_badge.value.configure(text="MANUAL", text_color=AMBER)
         self.log(f"Chuyển sang chế độ {mode}.")
+        self._plc_refresh_ui()
 
-    # ---------------- hành vi mô phỏng (DEMO) của chế độ MANUAL ----------------
-    def _belt(self, on):
-        """Giữ nút = băng tải chạy, thả nút = dừng (an toàn hơn nút bật/tắt)."""
-        self.belt_btn.configure(fg_color=GREEN if on else ACCENT,
-                                text="⏵  Băng tải đang chạy..." if on else "⏵  Giữ để chạy băng tải")
-        self.log("Băng tải: CHẠY (đang giữ nút)" if on else "Băng tải: DỪNG (đã thả nút)", "INFO" if on else "OK")
-
-    def _cylinder(self, name, value, on_done=None):
-        """Xi lanh không có cảm biến hành trình: PLC đổi van rồi đếm timer thời gian hành trình; hết timer thì bật bit
-        'đã hạ' / 'đã thu' cho PC đọc (giả lập: 0.5 s)."""
-        down = value.startswith("▼")
-        self.cyl_seg[name].set("▼ Hạ" if down else "▲ Thu")
-        self.log(f"{name}: gửi lệnh {'HẠ' if down else 'THU'} cho PLC...")
-        self.cyl_state[name].configure(text="● đang chạy hết hành trình...", text_color=AMBER)
-
-        def done():
-            self.cyl_state[name].configure(text="● đã hạ" if down else "● đã thu",
-                                           text_color=ACCENT if down else DIM)
-            self.cyl_down[name] = down
-            self.log(f"{name}: PLC báo đã {'hạ' if down else 'thu'} xong (hết timer hành trình).", "OK")
-            if on_done:
-                on_done()
-        self.after(500, done)
-
-    # ---------------- Raspberry Pi (THẬT, qua comm/pi_link.py) ----------------
     def _pi_ready(self, action):
         if not self.pi.connected:
             self.log(f"{action}: chưa kết nối Raspberry Pi (tab Cài đặt → Kết nối thiết bị → Raspberry Pi).", "WARN")
@@ -453,28 +473,38 @@ class MasterApp(ctk.CTk):
                 self.log(f"Pi: nhận ảnh {pil.width}×{pil.height} ({len(img) / 1024:.0f} KB) sau {rtt:.0f} ms.", "OK")
         self.pi.request("capture", done)
 
-    def _inspect(self, on_done=None):
-        """Lệnh inspect: Pi kiểm tra PCB và trả PASS / FAIL1 / FAIL2 (+ process_time_ms, có thể kèm ảnh)."""
+    def _inspect(self, on_done=None, stage=None, record=True):
+        """Lệnh inspect: Pi kiểm tra PCB. stage=None: 1 lần, PASS / FAIL1 / FAIL2; stage="visual": PASS / FAIL1;
+        stage="function": PASS / FAIL2. record: ghi lịch sử (MANUAL); AUTO tự ghi sau khi có kết quả cuối.
+        on_done(code, info): code None nếu lỗi (info = lý do); info = {img, rtt, pi_ms, note}."""
         if not self._pi_ready("Kiểm tra PCB"):
+            if on_done:
+                on_done(None, "Raspberry Pi chưa sẵn sàng")
             return
-        self._set_pcb_row("pi", "ĐANG KIỂM TRA", "blue", "Pi đang xử lý ảnh...")
+        valid = {"visual": ("PASS", "FAIL1"), "function": ("PASS", "FAIL2")}.get(stage, PI_RESULTS)
+        what = {"visual": "ngoại quan", "function": "chức năng"}.get(stage, "PCB")
+        self._set_pcb_row("pi", "ĐANG KIỂM TRA", "blue", f"Pi đang kiểm tra {what}...")
         self.conclusion.configure(text="— đang kiểm tra —", text_color=DIM)
 
         def done(reply, img, rtt, err):
             code = (reply or {}).get("result")
-            if err or reply.get("status") != "ok" or code not in PI_RESULTS:
-                why = err or reply.get("message") or f"phản hồi không hợp lệ (result={code!r})"
+            if err or reply.get("status") != "ok" or code not in valid:
+                why = err or reply.get("message") or f"phản hồi không hợp lệ (result={code!r}, cần {'/'.join(valid)})"
                 self._set_pcb_row("pi", "LỖI", "red", str(why))
                 self.conclusion.configure(text="— lỗi kiểm tra —", text_color=RED)
-                self.log(f"Pi: kiểm tra PCB thất bại — {why}", "ERROR")
+                self.log(f"Pi: kiểm tra {what} thất bại — {why}", "ERROR")
+                if on_done:
+                    on_done(None, str(why))
                 return
             text, kind = PI_RESULT[code]
             pt = reply.get("process_time_ms")
             extra = {k: v for k, v in reply.items()
-                     if k not in ("id", "cmd", "status", "result", "process_time_ms", "image_size")}
+                     if k not in ("id", "cmd", "status", "result", "process_time_ms", "image_size", "stage")}
             note = (f"{code} · Pi xử lý {pt:.0f} ms" if isinstance(pt, (int, float)) else code) + f" · tổng {rtt:.0f} ms"
             if extra:
                 note += " · " + ", ".join(f"{k}={v}" for k, v in extra.items())
+            if stage:
+                note = f"{what}: {note}"
             self._set_pcb_row("pi", text, kind, note)
             if img:
                 pil = self._show_camera_image(img)
@@ -482,27 +512,23 @@ class MasterApp(ctk.CTk):
                     self._set_pcb_row("img", "OK", "green", f"ảnh Pi dùng để kết luận · {pil.width}×{pil.height}")
             self._m_result = text
             self._refresh_type()
-            self.log(f"Pi: kết quả kiểm tra {code} → PCB {text} ({note}).", "OK" if code == "PASS" else "WARN")
-            try:
-                row = self.history.add(code, pi_ms=pt if isinstance(pt, (int, float)) else None, total_ms=rtt,
-                                       image=img, note=", ".join(f"{k}={v}" for k, v in extra.items()))
-                self._hist_id = row["id"]
-                self._set_pcb_row("pi", text, kind, f"#{row['id']} · {note}")
-            except HistoryError as e:
-                self._hist_id = None
-                self.log(f"Lịch sử: {e}", "ERROR")
+            self.log(f"Pi: kết quả kiểm tra {what} {code} → {text} ({note}).", "OK" if code == "PASS" else "WARN")
+            if record:
+                try:
+                    row = self.history.add(code, pi_ms=pt if isinstance(pt, (int, float)) else None, total_ms=rtt,
+                                           image=img, note=", ".join(f"{k}={v}" for k, v in extra.items()))
+                    self._hist_id = row["id"]
+                    self._set_pcb_row("pi", text, kind, f"#{row['id']} · {note}")
+                except HistoryError as e:
+                    self._hist_id = None
+                    self.log(f"Lịch sử: {e}", "ERROR")
             if on_done:
-                on_done(code)
-        self.pi.request("inspect", done)
-
-    def _func_test(self):
-        """Test chức năng (theo lưu đồ): PC ghi lệnh → PLC hạ xi lanh 2, 2 đầu kim cấp nguồn cho PCB qua domino →
-        PLC báo xi lanh 2 đã hạ (hết timer hành trình) → PC gửi inspect cho Raspberry Pi (camera xem LED 7 đoạn
-        đếm 0 → 9 + kiểm tra linh kiện) → PASS / FAIL1 / FAIL2. Phần PLC vẫn là giả lập; phần Pi là THẬT."""
-        if not self._pi_ready("Test chức năng"):
-            return
-        self.log("Test chức năng: PLC hạ xi lanh 2 để cấp nguồn cho PCB.")
-        self._cylinder("Xi lanh 2", "▼ Hạ", on_done=self._inspect)
+                on_done(code, {"img": img, "rtt": rtt, "pi_ms": pt,
+                               "note": ", ".join(f"{k}={v}" for k, v in extra.items())})
+        if stage:
+            self.pi.request("inspect", done, stage=stage)
+        else:
+            self.pi.request("inspect", done)
 
     def _on_pi_state(self, connected, message):
         """PiClient báo đổi trạng thái kết nối (Connect / Disconnect / mất kết nối)."""
@@ -564,25 +590,33 @@ class MasterApp(ctk.CTk):
             self.after(1500, done)
             return
         # ---- THẬT: chạy chương trình bằng ProgramExecutor của tab Robot ----
+        if self._auto_gen is not None:
+            self.log("Đang chạy AUTO — robot do chu trình AUTO điều khiển.", "WARN")
+            return
+        ok, why = self._start_sort(t, self._hist_id, manual=self._m_choice != TYPE_AUTO)
+        if not ok:
+            self.log(why, "WARN")
+
+    def _start_sort(self, t, hid, manual=False, auto=False):
+        """Chạy chương trình phân loại cho PCB loại t ("ĐẠT" / "LỖI 1" / "LỖI 2"). Trả (ok, lý do)."""
+        prog = SORT_PROGRAM[t]
+        r = self.robot
         if r.executor.state in (ExecState.RUNNING, ExecState.PAUSED) or self._sort_job:
-            self.log("Robot đang chạy chương trình — đợi xong rồi bấm lại.", "WARN")
-            return
+            return False, "Robot đang chạy chương trình — đợi xong rồi bấm lại."
         if r.backend.is_homing() or r.backend.is_estop() or not r._home_ready():
-            self.log("Robot chưa sẵn sàng: đang HOME / E-STOP / chưa HOME — xử lý ở tab Robot rồi bấm lại.", "WARN")
-            return
+            return False, "Robot chưa sẵn sàng: đang HOME / E-STOP / chưa HOME — xử lý ở tab Robot."
         if not r.program_store.exists(prog):
-            self.log(f"Chưa có '{prog}' — tạo ở tab Robot → Lập trình (gán cho PCB {t}).", "ERROR")
-            return
+            return False, f"Chưa có '{prog}' — tạo ở tab Robot → Lập trình (gán cho PCB {t})."
         try:
             r.executor.start(prog)
         except (ExecutorError, ProgramError, UartError) as e:
-            self.log(f"Robot: {e}", "ERROR")
             self._set_pcb_row("robot", "KHÔNG CHẠY", "red", str(e)[:70])
-            return
-        self._sort_job = (prog, t, self._hist_id, self._m_choice != TYPE_AUTO)
-        self._hist_update(self._hist_id, robot=f"đang chạy {prog}")
+            return False, f"Robot: {e}"
+        self._sort_job = {"prog": prog, "type": t, "hid": hid, "manual": manual, "auto": auto}
+        self._hist_update(hid, robot=f"đang chạy {prog}")
         self._set_pcb_row("robot", "ĐANG CHẠY", "blue", prog)
-        self.log(f"Robot: START {prog} (PCB {t}{how}).", "OK")
+        self.log(f"Robot: START {prog} (PCB {t}{', chọn tay' if manual else ''}{', AUTO' if auto else ''}).", "OK")
+        return True, ""
 
     def _poll_sort_job(self):
         """Theo dõi chương trình robot do nút 'Robot phân loại' khởi động (gọi trong _poll_devices)."""
@@ -591,19 +625,24 @@ class MasterApp(ctk.CTk):
         state = self.robot.executor.state
         if state in (ExecState.RUNNING, ExecState.PAUSED):
             return
-        prog, t, hid, manual = self._sort_job
+        job = self._sort_job
         self._sort_job = None
+        prog, t, hid = job["prog"], job["type"], job["hid"]
         if state == ExecState.COMPLETED:
             self.log(f"Robot: {prog} xong — PCB {t} đã vào khay.", "OK")
-            self._hist_update(hid, robot=f"Khay {t.capitalize()}" + (" (chọn tay)" if manual else ""))
-            self._m_result = None
-            self._hist_id = None
-            self._refresh_type()
+            self._hist_update(hid, robot=f"Khay {t.capitalize()}" + (" (chọn tay)" if job["manual"] else ""))
+            self._set_pcb_row("robot", "XONG", "green", f"{prog} · đã vào khay {t}")
+            if not job["auto"]:
+                self._m_result = None
+                self._hist_id = None
+                self._refresh_type()
         else:
             why = self.robot.executor.error_message or state.value
             self.log(f"Robot: {prog} không hoàn thành ({why}).", "ERROR")
             self._set_pcb_row("robot", "DỪNG", "red", why[:70])
             self._hist_update(hid, robot=f"LỖI: {why}"[:120])
+            if job["auto"]:
+                self._auto_robot_err = f"{prog} không hoàn thành ({why})"
 
     def _hist_update(self, hid, **fields):
         """Cập nhật 1 dòng lịch sử (bỏ qua nếu PCB này không có dòng — vd chọn tay mà chưa kiểm tra)."""
@@ -813,23 +852,6 @@ class MasterApp(ctk.CTk):
         self.log(f"{BIN_LABELS[key]}: chiều cao 1 tầng {d['layer_mm']:g} mm, tối đa {d['max']} tầng "
                  f"(tầng trên cùng: Z tầng 1 + {d['layer_mm'] * (d['max'] - 1):g} mm).", "OK")
 
-    def _build_steps_card(self, parent):
-        c = Card(parent, "Tiến trình chu kỳ", "🧭", right_text="theo lưu đồ")
-        steps = ("Hạ thanh chặn, cấp PCB", "Băng tải chạy, PCB tì thanh chặn", "Chụp ảnh, kiểm tra ngoại quan",
-                 "Xi lanh 2 cấp nguồn, đếm LED 0 → 9", "Thu 2 xi lanh, chạy tới CB2", "Robot gắp & phân loại", "Hoàn tất, cộng thống kê")
-        current = 3
-        for i, s in enumerate(steps):
-            done, now = i < current, i == current
-            r = ctk.CTkFrame(c.body, fg_color=ACCENT_SOFT if now else "transparent", corner_radius=8)
-            r.pack(fill="x", pady=0)
-            mark, col = ("✓", GREEN) if done else (("▶", ACCENT) if now else (str(i + 1), DISABLED))
-            ctk.CTkLabel(r, text=mark, font=(FB, 12), text_color=col, width=22, height=21).pack(side="left", padx=(6, 4), pady=0)
-            ctk.CTkLabel(r, text=s, font=(FB if now else F, 12),
-                         text_color=ACCENT_TEXT if now else (TEXT if done else DIM), anchor="w", height=21).pack(side="left")
-            if now:
-                ctk.CTkLabel(r, text="4.1 s", font=(F, 10), text_color=ACCENT_TEXT).pack(side="right", padx=8)
-        return c
-
     # ---------------- vẽ ----------------
     @staticmethod
     def _draw_camera_placeholder(cv):
@@ -1037,19 +1059,6 @@ class MasterApp(ctk.CTk):
         def section(parent, title):
             ctk.CTkLabel(parent, text=title, font=(FB, 11), text_color=DIM, anchor="w").pack(fill="x", pady=(10, 0))
 
-        def slave_header(parent, title, state, kind, connected):
-            """Tiêu đề 1 slave: tên + trạng thái + nút Connect / Disconnect riêng."""
-            r = ctk.CTkFrame(parent, fg_color="transparent")
-            r.pack(fill="x", pady=(12, 2))
-            ctk.CTkLabel(r, text=title, font=(FB, 12), text_color=TEXT, anchor="w").pack(side="left")
-            pill(r, state, kind, font_size=10).pack(side="left", padx=(8, 0))
-            if connected:
-                btn = dict(text="Disconnect", fg_color=BTN_SOFT, hover_color=BTN_SOFT_HOVER)
-            else:
-                btn = dict(text="Connect", fg_color=ACCENT, hover_color=ACCENT_HOVER)
-            ctk.CTkButton(r, width=96, height=28, corner_radius=8, font=(FB, 11),
-                          command=lambda: self.log(f"{btn['text']} {title} (demo)"), **btn).pack(side="right")
-
         def choice(parent, label, values, value, refresh=None):
             """Ô chọn (cổng COM, baud...) thẳng cột với khối Robot SCARA; refresh: nút ⟳ quét lại cổng COM."""
             r = ctk.CTkFrame(parent, fg_color="transparent")
@@ -1067,20 +1076,10 @@ class MasterApp(ctk.CTk):
             m.pack(side="right", padx=(0, 4))
             return m
 
-        def refresh_plc_ports(menu):
-            ports = list_available_ports() or ["(không có cổng)"]
-            menu.configure(values=ports)
-            menu.set(ports[0])
-            self.log(f"PLC: đã quét lại cổng COM: {ports}")
-
         conn = Card(v, "Kết nối thiết bị", "🔌")
         conn.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-        # PLC nối với PC qua RS422 (bộ chuyển USB–RS422 → 1 cổng COM, KHÁC cổng COM của robot)
-        slave_header(conn.body, "PLC · RS422", "ONLINE", "green", True)
-        ports = list_available_ports() or ["(không có cổng)"]
-        self.plc_port_menu = choice(conn.body, "Cổng COM", ports, ports[0], refresh=refresh_plc_ports)
-        self.plc_baud_menu = choice(conn.body, "Baud rate", ["9600", "19200", "38400", "57600", "115200"], "9600")
-        self.plc_frame_menu = choice(conn.body, "Khung dữ liệu", ["8N1", "8E1", "8O1", "7E1", "7O1"], "8N1")
+        # PLC nối với PC qua RS422 (cáp USB–RS422 → 1 cổng COM, KHÁC cổng COM của robot) — THẬT (ui/master_plc.py)
+        self._build_plc_connection(conn.body)
         self._build_pi_connection(conn.body)              # THẬT: TCP tới Raspberry Pi (comm/pi_link.py)
         self.robot.build_connection_section(conn.body)     # THẬT: cổng COM + Connect STM32 (ui/settings_tab/connection.py)
         ctk.CTkButton(conn.body, text="Connect tất cả", height=32, corner_radius=8, font=(FB, 12),
@@ -1171,7 +1170,8 @@ class MasterApp(ctk.CTk):
         return v
 
     def _connect_all(self):
-        self.log("Connect PLC (demo)")
+        if not self.plc.connected:
+            self._plc_connect()
         if not self.pi.connected and not self.pi.busy():
             self._pi_toggle_connect()
         if not self.robot._connected():

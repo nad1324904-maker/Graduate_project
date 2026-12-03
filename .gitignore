@@ -24,3 +24,6 @@ UI/data/stack_state.json
 
 # ---- Lich su PCB luc chay (CSV theo ngay + anh) ----
 UI/data/history/
+
+# ---- Cai dat rieng tung may (cong COM PLC, Pi kiem tra 2 lan) ----
+UI/data/master_settings.json
