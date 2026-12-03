@@ -6,9 +6,9 @@ Kiểu "PC chỉ huy, PLC khóa an toàn" (PLC M1M2M3_FX0N_v10, địa chỉ ở
          Start → cấp PCB (M16) → băng tới CB1 (M17) → Pi kiểm tra → hạ XL2 (M19) … → nâng XL2 + thả chặn (M20)
          → chờ robot xong PCB trước → băng tới CB2 (M18) → robot gắp; CB2 tắt (PCB đã được nhấc) thì gửi M21 NGAY
          để PLC cho cấp PCB kế tiếp trong lúc robot còn đi thả khay (gối đầu). STOP = dừng sau PCB hiện tại (M11).
-         Pi 1 lần (mặc định, Pi hiện tại): hạ XL2 rồi gửi 1 lệnh inspect (PASS / FAIL1 / FAIL2).
-         Pi 2 lần (công tắc ở tab Cài đặt): inspect stage=visual (PASS / FAIL1); ĐẠT mới hạ XL2 rồi stage=function.
-         Chưa kết nối Pi: hiện nút chọn kết quả tay. Chưa kết nối robot: chờ người lấy PCB ở CB2.
+         Pi kiểm tra 2 lần: inspect stage=visual (PASS / FAIL1); ĐẠT mới hạ XL2 rồi stage=function (PASS / FAIL2).
+         Pi lỗi / không chắc chắn / chưa kết nối: tạm dừng ở bước đó (băng đứng chờ), hiện nút "Kiểm tra lại" và
+         nút chọn kết quả tay. Chưa kết nối robot: chờ người lấy PCB ở CB2.
   MANUAL thử tay M22 (băng, giữ nút), M23 (thả chặn), M24 (hạ XL2), M25 (cấp 1 PCB) — PLC chỉ nhận khi đang Dừng.
   An toàn PLC tự lo (E-Stop, nút Stop X5, băng quá giờ, mất nhịp PC). PLC báo E-Stop thì PC E-STOP luôn robot.
   RESET (tab Vận hành) = M13 cho PLC + RESET robot (có hộp xác nhận).
@@ -27,13 +27,15 @@ from core.history_store import HistoryError
 from core.paths import DATA_DIR
 from core.program_executor import ExecState
 
-SETTINGS_FILE = os.path.join(DATA_DIR, "master_settings.json")   # cổng COM PLC, Pi kiểm tra 2 lần (mỗi máy 1 khác)
+SETTINGS_FILE = os.path.join(DATA_DIR, "master_settings.json")   # cổng COM PLC (mỗi máy 1 khác)
 
 AUTO_STEPS = ("Start — PLC vào Tự động", "Cấp PCB (step quay 1 vòng)", "Băng tải đưa PCB tới CB1",
               "Pi kiểm tra ngoại quan", "Hạ XL2 cấp nguồn PCB", "Pi kiểm tra chức năng", "Nâng XL2, thả chặn",
               "Chờ robot xong PCB trước", "Băng tải đưa PCB tới CB2", "Robot gắp PCB khỏi CB2", "Dừng cuối chu kỳ")
 (S_START, S_FEED, S_B1, S_VIS, S_DOWN, S_FUNC, S_REL, S_ROBOT_WAIT, S_B2, S_PICK, S_STOP) = range(len(AUTO_STEPS))
-PI_STAGE_CODES = {"visual": ("PASS", "FAIL1"), "function": ("PASS", "FAIL2"), "all": ("PASS", "FAIL1", "FAIL2")}
+PI_STAGE_CODES = {"visual": ("PASS", "FAIL1"), "function": ("PASS", "FAIL2")}
+STAGE_TEXT = {"visual": "ngoại quan", "function": "chức năng"}
+VISUAL_MAX_AGE_S = 290      # Pi dùng lại căn chỉnh của lần ngoại quan trong 300 s (ALIGNMENT_MAX_AGE_S), chừa 10 s
 CODE_OF_TYPE = {"ĐẠT": "PASS", "LỖI 1": "FAIL1", "LỖI 2": "FAIL2"}
 
 T_FEED, T_FLAG, T_BELT, T_CYL, T_ROBOT_PREV, T_ROBOT_PICK = 15, 5, 30, 5, 180, 90     # giây chờ tối đa
@@ -65,7 +67,9 @@ class PlcMixin:
         self._auto_entered = False            # chuỗi đã thấy PLC vào Tự động
         self._auto_stopping = False           # chuỗi đang chủ động đưa PLC về Dừng (M11)
         self._auto_pi = None                  # (code, info) kết quả Pi / chọn tay của bước đang chờ
-        self._auto_ask = None                 # stage đang chờ chọn kết quả tay (None = không hỏi)
+        self._auto_ask = None                 # stage đang chờ "Kiểm tra lại" / chọn kết quả tay (None = không hỏi)
+        self._auto_resend = False             # _wait_pi cần gửi (lại) lệnh inspect
+        self._auto_pi_seq = 0                 # số lệnh inspect của AUTO (bỏ kết quả trễ của lệnh cũ)
         self._auto_count = 0
         self._auto_last_done = None           # thời điểm M21 trước (tính chu kỳ)
         self._auto_robot_err = None
@@ -75,7 +79,7 @@ class PlcMixin:
         self._belt_held = False               # MANUAL: đang giữ nút chạy băng tải
 
     def _load_settings(self):
-        d = {"plc_port": "", "pi_two_stage": False}
+        d = {"plc_port": ""}
         try:
             with open(SETTINGS_FILE, encoding="utf-8") as f:
                 d.update(json.load(f))
@@ -117,19 +121,6 @@ class PlcMixin:
         self.plc_port_menu.pack(side="right", padx=(0, 4))
         ctk.CTkLabel(parent, text=f"9600 baud · 7E1 (cố định, cổng lập trình FX) · chương trình {PROGRAM}",
                      font=(M.F, 10), text_color=M.DISABLED, anchor="w").pack(fill="x")
-        sw = ctk.CTkFrame(parent, fg_color="transparent")
-        sw.pack(fill="x", pady=(4, 0))
-        self.pi_stage_sw = ctk.CTkSwitch(sw, text="Pi kiểm tra 2 lần (ngoại quan → chức năng)", font=(M.F, 11),
-                                         text_color=M.TEXT, command=self._on_pi_stage_switch)
-        if self.settings["pi_two_stage"]:
-            self.pi_stage_sw.select()
-        self.pi_stage_sw.pack(side="left")
-
-    def _on_pi_stage_switch(self):
-        self.settings["pi_two_stage"] = bool(self.pi_stage_sw.get())
-        self._save_settings()
-        self.log("AUTO: Pi kiểm tra 2 lần (stage visual → function)." if self.settings["pi_two_stage"] else
-                 "AUTO: Pi kiểm tra 1 lần (hạ XL2 rồi inspect, kết quả gộp PASS / FAIL1 / FAIL2).")
 
     def _plc_refresh_ports(self):
         ports = list_available_ports() or ["(không có cổng)"]
@@ -456,25 +447,37 @@ class PlcMixin:
             yield
 
     def _wait_pi(self, step, stage):
-        """Pi kiểm tra (stage None = 1 lần, kết quả gộp). Chưa kết nối Pi: chờ người chọn kết quả tay."""
+        """Pi kiểm tra 1 lần (stage "visual" / "function"). Pi lỗi / không chắc chắn / chưa kết nối: KHÔNG dừng
+        AUTO — tạm dừng ở bước này (băng đứng chờ), hiện nút "Kiểm tra lại" + chọn kết quả tay."""
         self._auto_set_step(step)
         self._auto_pi = None
-        sent = False
-        while self._auto_pi is None:
+        self._auto_resend = True
+        while True:
             self._auto_check()
-            if not sent:
+            if self._auto_pi is not None:
+                code, info = self._auto_pi
+                if code is not None:
+                    break
+                self._auto_pi = None
+                self.log(f"AUTO: Pi kiểm tra {STAGE_TEXT[stage]} lỗi ({info}) — bấm 'Kiểm tra lại' hoặc chọn kết quả "
+                         "tay; băng tải đang chờ.", "WARN")
+                self._auto_ask_result(stage, f"Pi lỗi: {info}")
+            if self._auto_resend:
                 if self.pi.connected and not self.pi.busy():
+                    self._auto_resend = False
+                    self._auto_ask_result(None)
+                    self._auto_pi_seq += 1
                     self._inspect(stage=stage, record=False,
-                                  on_done=lambda code, info: setattr(self, "_auto_pi", (code, info)))
-                    sent = True
-                elif not self.pi.connected and self._auto_ask != (stage or "all"):
-                    self._auto_ask_result(stage or "all")
+                                  on_done=lambda c, i, n=self._auto_pi_seq: self._auto_pi_done(n, c, i))
+                elif not self.pi.connected and self._auto_ask is None:
+                    self._auto_ask_result(stage, "Chưa kết nối Raspberry Pi")
             yield
         self._auto_ask_result(None)
-        code, info = self._auto_pi
-        if code is None:
-            raise AutoAbort(f"Raspberry Pi: {info}", pc_fault=True)
         return code, info
+
+    def _auto_pi_done(self, seq, code, info):
+        if seq == self._auto_pi_seq and self._auto_gen is not None:     # bỏ kết quả trễ của lệnh cũ / AUTO đã dừng
+            self._auto_pi = (code, info)
 
     def _contact(self, step, down):
         p = self.plc
@@ -506,22 +509,15 @@ class PlcMixin:
             yield from self._wait(S_B1, lambda: p.b("AT_B1"), T_BELT, t)
             t_pcb = time.monotonic()
             # ---- kiểm tra ----
-            infos = []
-            if self.settings["pi_two_stage"]:
-                code, info = yield from self._wait_pi(S_VIS, "visual")
-                infos.append(info)
-                if code == "PASS":
-                    yield from self._contact(S_DOWN, True)
-                    code, info = yield from self._wait_pi(S_FUNC, "function")
-                    infos.append(info)
-                    yield from self._contact(S_REL, False)
-                else:
-                    self.log("AUTO: ngoại quan LỖI 1 → không cấp nguồn, cho PCB đi qua.", "WARN")
-            else:
+            code, info = yield from self._wait_pi(S_VIS, "visual")
+            infos = [info]
+            if code == "PASS":
                 yield from self._contact(S_DOWN, True)
-                code, info = yield from self._wait_pi(S_FUNC, None)
+                code, info = yield from self._wait_pi(S_FUNC, "function")
                 infos.append(info)
                 yield from self._contact(S_REL, False)
+            else:
+                self.log("AUTO: ngoại quan LỖI 1 → không cấp nguồn, cho PCB đi qua.", "WARN")
             hid = self._auto_record(code, infos, time.monotonic() - t_pcb)
             # ---- thả chặn, chờ robot xong PCB trước, băng tới CB2 ----
             yield from self._wait(S_REL, lambda: p.b("OK_RETRACT"), T_FLAG)
@@ -582,9 +578,9 @@ class PlcMixin:
         self.conclusion.configure(text=f"PCB {text}", text_color={"green": M.GREEN, "amber": M.AMBER, "red": M.RED}[kind])
         return row["id"]
 
-    # ---- chọn kết quả tay khi chưa có Pi ----
-    def _auto_ask_result(self, stage):
-        """Hiện hàng nút chọn kết quả tay cho stage "visual" / "function" / "all"; None = ẩn."""
+    # ---- Pi lỗi / chưa có Pi: "Kiểm tra lại" hoặc chọn kết quả tay ----
+    def _auto_ask_result(self, stage, reason=""):
+        """Hiện hàng nút cho stage "visual" / "function" (chỉ bật nút kết quả hợp lệ của stage); None = ẩn."""
         self._auto_ask = stage
         if stage is None:
             self.result_row.pack_forget()
@@ -592,16 +588,25 @@ class PlcMixin:
         valid = PI_STAGE_CODES[stage]
         for code, b in self.result_btns.items():
             b.configure(state="normal" if code in valid else "disabled")
-        self.result_lbl.configure(text={"visual": "Chọn kết quả NGOẠI QUAN (chưa có Pi):",
-                                        "function": "Chọn kết quả CHỨC NĂNG (chưa có Pi):"}.get(
-                                            stage, "Chọn kết quả kiểm tra (chưa có Pi):"))
+        self.result_lbl.configure(text=f"{reason}\nKiểm tra lại, hoặc chọn kết quả {STAGE_TEXT[stage].upper()}:")
         self.result_row.pack(fill="x", pady=(8, 0), before=self.auto_hint)
 
     def _auto_pick_result(self, code):
         if self._auto_gen is None or self._auto_ask is None or self._auto_pi is not None:
             return
-        self.log(f"AUTO: kết quả chọn tay {code}.", "WARN")
+        if code not in PI_STAGE_CODES[self._auto_ask]:
+            return
+        self.log(f"AUTO: kết quả {STAGE_TEXT[self._auto_ask]} chọn tay {code}.", "WARN")
         self._auto_pi = (code, {"manual": True, "note": ""})
+
+    def _auto_retry_pi(self):
+        if self._auto_gen is None or self._auto_ask is None:
+            return
+        if not self.pi.connected:
+            self.log("Kiểm tra lại: chưa kết nối Raspberry Pi (tab Cài đặt) — hoặc chọn kết quả tay.", "WARN")
+            return
+        self.log(f"AUTO: gửi lại lệnh kiểm tra {STAGE_TEXT[self._auto_ask]} cho Pi.")
+        self._auto_resend = True
 
     # ============================================================
     # Thẻ "Tiến trình chu kỳ"
@@ -631,16 +636,14 @@ class PlcMixin:
         cur_prev = self._steps_drawn[0]
         self._steps_drawn = (cur, el)
         if cur != cur_prev:
-            two = self.settings["pi_two_stage"]
             for i, (r, mark, name, tm) in enumerate(self.step_rows):
                 now = i == cur
-                skip = i == S_VIS and not two
-                done = cur is not None and i < cur and not skip
+                done = cur is not None and i < cur
                 r.configure(fg_color=M.ACCENT_SOFT if now else "transparent")
                 mark.configure(text="✓" if done else ("▶" if now else str(i + 1)),
                                text_color=M.GREEN if done else (M.ACCENT if now else M.DISABLED))
                 name.configure(font=(M.FB if now else M.F, 11),
-                               text_color=M.ACCENT_TEXT if now else (M.TEXT if done else (M.DISABLED if skip else M.DIM)))
+                               text_color=M.ACCENT_TEXT if now else (M.TEXT if done else M.DIM))
                 tm.configure(text="")
             self.steps_card.right_label.configure(
                 text=f"PCB thứ {self._auto_count + 1}" if cur is not None else "AUTO · chưa chạy")
@@ -740,17 +743,24 @@ class PlcMixin:
                 self.log(f"{what}: PLC không báo xong sau {T_CYL} s (PLC không ở Dừng / bị khóa?).", "ERROR")
 
     def _func_test(self):
-        """Test chức năng: PLC hạ XL2 cấp nguồn cho PCB (M24) → PLC báo đã hạ → Pi kiểm tra (stage=function nếu bật
-        'Pi kiểm tra 2 lần', không thì 1 lần gộp)."""
+        """Test chức năng (stage=function): cần 'Kiểm tra PCB' (ngoại quan) ĐẠT trong 5 phút trước đó — Pi dùng lại
+        căn chỉnh của lần ngoại quan. PLC hạ XL2 cấp nguồn (M24) → PLC báo đã hạ → Pi kiểm tra chức năng."""
         if not self._pi_ready("Test chức năng"):
             return
-        stage = "function" if self.settings["pi_two_stage"] else None
+        lv = self._last_visual
+        if lv is None or time.monotonic() - lv[0] > VISUAL_MAX_AGE_S:
+            self.log("Test chức năng: bấm 'Kiểm tra PCB' (ngoại quan) trước — Pi cần lần ngoại quan trong 5 phút "
+                     "để căn chỉnh.", "WARN")
+            return
+        if lv[1] != "PASS":
+            self.log("Test chức năng: PCB này ngoại quan LỖI 1 — không cần test chức năng.", "WARN")
+            return
         if not self.plc.connected:
             self.log("Test chức năng: chưa kết nối PLC — chỉ gửi lệnh kiểm tra cho Pi (XL2 không hạ).", "WARN")
-            self._inspect(stage=stage)
+            self._inspect(stage="function")
             return
         self.log("Test chức năng: PLC hạ XL2 để cấp nguồn cho PCB.")
-        self._cylinder("Xi lanh 2", "▼ Hạ", on_done=lambda: self._inspect(stage=stage))
+        self._cylinder("Xi lanh 2", "▼ Hạ", on_done=lambda: self._inspect(stage="function"))
 
     def _refresh_manual_ui(self, force=False):
         p = self.plc

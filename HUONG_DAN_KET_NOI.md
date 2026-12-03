@@ -121,7 +121,9 @@ Chi tiết: [README.md](README.md) mục 6.3 và [CHECKLIST_THU_ROBOT.md](CHECKL
   **Đóng GX Works / `thu_bo_phan.py`** trước: mỗi lúc chỉ một chương trình dùng được cổng.
 - App gửi nhịp M14 mỗi 1 s; đóng app thì tự tắt M10 / M19 / M22–M24.
 - Trước khi START lần đầu sau khi bật nguồn: chỉnh đĩa cấp phôi về gốc rồi **giữ nút RESET trên tủ 3 s**.
-- Công tắc **Pi kiểm tra 2 lần**: TẮT = hạ XL2 rồi gửi 1 lệnh `inspect` (Pi hiện tại); BẬT khi Pi đã hỗ trợ
-  `stage` = `visual` rồi `function`.
-- AUTO chưa nối Pi: hiện nút chọn kết quả tay. Chưa nối robot: PCB tới CB2 thì người lấy ra.
+- AUTO: Pi luôn kiểm tra 2 lần: `stage` = `visual` (ngoại quan); ĐẠT mới hạ XL2 rồi `stage` = `function` (chức năng).
+- AUTO mà Pi lỗi / "không chắc chắn" / chưa nối Pi: băng tải đứng chờ ở bước đó, hiện nút **Kiểm tra lại** và
+  nút chọn kết quả tay (chỉ các kết quả hợp lệ của lần kiểm tra đó). Chưa nối robot: PCB tới CB2 thì người lấy ra.
+- MANUAL: **Kiểm tra PCB** = ngoại quan; **Test chức năng** chỉ chạy khi PCB vừa Kiểm tra PCB ĐẠT trong 5 phút
+  (Pi dùng lại căn chỉnh của lần ngoại quan). Kết quả chức năng ghi vào cùng dòng lịch sử của PCB đó.
 - Bảng địa chỉ I/O: `PLC/dia_chi_v10.py`; app dùng `PLC/fx0n_pc.py` để giao tiếp.

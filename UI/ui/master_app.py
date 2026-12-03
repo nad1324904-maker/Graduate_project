@@ -30,7 +30,7 @@ from PIL import Image, ImageTk
 from comm.errors import UartError
 from comm.pi_link import DEFAULT_HOST as PI_HOST, DEFAULT_PORT as PI_PORT, RESULTS as PI_RESULTS, PiClient
 from comm.uart_backend import list_available_ports
-from core.history_store import HistoryError, HistoryStore
+from core.history_store import FUNCTION_OF, RESULT_OF, HistoryError, HistoryStore
 from core.paths import ROOT_DIR
 from core.program_executor import ExecState, ExecutorError
 from core.program_store import ProgramError
@@ -136,6 +136,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         # Lịch sử PCB: CSV theo ngày ở data/history/ (+ ảnh). _hist_id = mã PCB của kết quả Pi đang hiện ở "PCB hiện tại"
         self.history = HistoryStore()
         self._hist_id = None
+        self._last_visual = None   # MANUAL: (monotonic, code, mã PCB) của lần Kiểm tra PCB (ngoại quan) gần nhất
 
         self._build_header()
         self.content = ctk.CTkFrame(self, fg_color="transparent")
@@ -340,9 +341,10 @@ class MasterApp(PlcMixin, ctk.CTk):
         self.lamp_lbl = ctk.CTkLabel(r, text="○ tắt", font=(FB, 12), text_color=DIM)
         self.lamp_lbl.pack(side="right")
 
-        # chọn kết quả tay khi AUTO chưa có Raspberry Pi (ẩn, chỉ hiện lúc chờ kết quả)
+        # AUTO: Pi lỗi / chưa có Pi -> "Kiểm tra lại" hoặc chọn kết quả tay (ẩn, chỉ hiện lúc đang chờ)
         self.result_row = ctk.CTkFrame(p, fg_color=AMBER_SOFT, corner_radius=10)
-        self.result_lbl = ctk.CTkLabel(self.result_row, text="", font=(FB, 11), text_color=AMBER_TEXT, anchor="w")
+        self.result_lbl = ctk.CTkLabel(self.result_row, text="", font=(FB, 11), text_color=AMBER_TEXT, anchor="w",
+                                       justify="left", wraplength=240)
         self.result_lbl.pack(fill="x", padx=10, pady=(6, 2))
         rr = ctk.CTkFrame(self.result_row, fg_color="transparent")
         rr.pack(fill="x", padx=8, pady=(0, 8))
@@ -353,6 +355,8 @@ class MasterApp(PlcMixin, ctk.CTk):
                                                     ("FAIL2", "LỖI 2", RED, RED_HOVER))):
             self.result_btns[code] = self._btn(rr, text, lambda c=code: self._auto_pick_result(c), col, hov, h=30)
             self.result_btns[code].grid(row=0, column=i, sticky="ew", padx=2)
+        self.result_retry_btn = self._btn(rr, "Kiểm tra lại", self._auto_retry_pi, h=30, size=11)
+        self.result_retry_btn.grid(row=1, column=0, columnspan=3, sticky="ew", padx=2, pady=(4, 0))
 
         self.auto_hint = ctk.CTkLabel(p, text="", font=(F, 11), text_color=TEXT, wraplength=255, justify="left",
                                       anchor="w")
@@ -407,7 +411,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         self._section(p, "Raspberry Pi (xử lý ảnh)")
         r = self._pair(p)
         self._btn(r, "📷  Chụp ảnh", self._capture).grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        self._btn(r, "🔍  Kiểm tra PCB", self._inspect).grid(row=0, column=1, sticky="ew", padx=(3, 0))
+        self._btn(r, "🔍  Kiểm tra PCB", lambda: self._inspect(stage="visual")).grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
         self._section(p, "Robot")
         r = ctk.CTkFrame(p, fg_color="transparent")
@@ -474,8 +478,9 @@ class MasterApp(PlcMixin, ctk.CTk):
         self.pi.request("capture", done)
 
     def _inspect(self, on_done=None, stage=None, record=True):
-        """Lệnh inspect: Pi kiểm tra PCB. stage=None: 1 lần, PASS / FAIL1 / FAIL2; stage="visual": PASS / FAIL1;
-        stage="function": PASS / FAIL2. record: ghi lịch sử (MANUAL); AUTO tự ghi sau khi có kết quả cuối.
+        """Lệnh inspect: Pi kiểm tra PCB. stage="visual": ngoại quan, PASS / FAIL1; stage="function": chức năng
+        (Pi dùng lại căn chỉnh của lần ngoại quan), PASS / FAIL2. record: ghi lịch sử (MANUAL); AUTO tự ghi sau
+        khi có kết quả cuối.
         on_done(code, info): code None nếu lỗi (info = lý do); info = {img, rtt, pi_ms, note}."""
         if not self._pi_ready("Kiểm tra PCB"):
             if on_done:
@@ -490,6 +495,8 @@ class MasterApp(PlcMixin, ctk.CTk):
             code = (reply or {}).get("result")
             if err or reply.get("status") != "ok" or code not in valid:
                 why = err or reply.get("message") or f"phản hồi không hợp lệ (result={code!r}, cần {'/'.join(valid)})"
+                if record and stage == "visual":
+                    self._last_visual = None
                 self._set_pcb_row("pi", "LỖI", "red", str(why))
                 self.conclusion.configure(text="— lỗi kiểm tra —", text_color=RED)
                 self.log(f"Pi: kiểm tra {what} thất bại — {why}", "ERROR")
@@ -514,14 +521,9 @@ class MasterApp(PlcMixin, ctk.CTk):
             self._refresh_type()
             self.log(f"Pi: kết quả kiểm tra {what} {code} → {text} ({note}).", "OK" if code == "PASS" else "WARN")
             if record:
-                try:
-                    row = self.history.add(code, pi_ms=pt if isinstance(pt, (int, float)) else None, total_ms=rtt,
-                                           image=img, note=", ".join(f"{k}={v}" for k, v in extra.items()))
-                    self._hist_id = row["id"]
-                    self._set_pcb_row("pi", text, kind, f"#{row['id']} · {note}")
-                except HistoryError as e:
-                    self._hist_id = None
-                    self.log(f"Lịch sử: {e}", "ERROR")
+                self._record_manual(code, stage, pt, rtt, img, ", ".join(f"{k}={v}" for k, v in extra.items()))
+                if self._hist_id:
+                    self._set_pcb_row("pi", text, kind, f"#{self._hist_id} · {note}")
             if on_done:
                 on_done(code, {"img": img, "rtt": rtt, "pi_ms": pt,
                                "note": ", ".join(f"{k}={v}" for k, v in extra.items())})
@@ -529,6 +531,31 @@ class MasterApp(PlcMixin, ctk.CTk):
             self.pi.request("inspect", done, stage=stage)
         else:
             self.pi.request("inspect", done)
+
+    def _record_manual(self, code, stage, pi_ms, rtt, img, extra):
+        """Ghi lịch sử MANUAL. Ngoại quan: thêm dòng mới (ĐẠT thì cột chức năng = "chưa kiểm").
+        Chức năng sau ngoại quan ĐẠT: sửa luôn dòng của PCB đó (1 PCB = 1 dòng), không thêm dòng mới."""
+        pi_ms = pi_ms if isinstance(pi_ms, (int, float)) else None
+        lv = self._last_visual
+        try:
+            if stage == "function" and lv and lv[1] == "PASS" and lv[2]:
+                old = next((r for r in self.history.rows if r["id"] == lv[2]), None)
+                if old is not None:
+                    note = " · ".join(x for x in (old["note"], f"chức năng: {extra}" if extra else "") if x)
+                    pi_total = (float(old["pi_ms"]) if old["pi_ms"] else 0) + (pi_ms or 0)
+                    self.history.update(lv[2], pi_result=code, result=RESULT_OF[code], function=FUNCTION_OF[code],
+                                        pi_ms=f"{pi_total:.0f}" if pi_total else "", note=note)
+                    self._hist_id = lv[2]
+                    return
+            row = self.history.add(code, pi_ms=pi_ms, total_ms=rtt, image=img, note=extra)
+            self._hist_id = row["id"]
+            if stage == "visual":
+                if code == "PASS":
+                    self.history.update(row["id"], function="chưa kiểm")
+                self._last_visual = (time.monotonic(), code, row["id"])
+        except HistoryError as e:
+            self._hist_id = None
+            self.log(f"Lịch sử: {e}", "ERROR")
 
     def _on_pi_state(self, connected, message):
         """PiClient báo đổi trạng thái kết nối (Connect / Disconnect / mất kết nối)."""
@@ -563,6 +590,7 @@ class MasterApp(PlcMixin, ctk.CTk):
     def _clear_manual_result(self):
         self._m_result = None
         self._hist_id = None
+        self._last_visual = None
         self._m_choice = TYPE_AUTO
         self._set_pcb_row("pi", "CHƯA CÓ", "gray", "chưa có kết quả inspect")
         self._refresh_type()
