@@ -298,8 +298,8 @@ python main.py --scale 0.85    # thu nhỏ giao diện (máy yếu / màn hình 
      (hoặc chọn trước khi bấm **+ MOVE**). Step hiện thêm chữ `· Stack → Khay …`; trong file lưu là `"stack": "DAT"`.
    - Lúc chạy: **Z thả = Z của Point + chiều cao 1 tầng × số khay đã có**. Ví dụ khay Đạt đã có 1 khay, cao 1 tầng 25 mm
      → khay thứ 2 thả cao hơn 25 mm. Số đếm tăng 1 sau Step **GRIP OFF** kế tiếp (lúc khay đã được thả).
-   - **Chiều cao 1 tầng** và **số tầng tối đa** của từng khay chứa: tab **Cài đặt** của app master → thẻ Thời gian chờ →
-     mục *Khay chứa (Stacking)*, nhấn Enter là lưu.
+   - **Chiều cao 1 tầng** và **số tầng tối đa** của từng khay chứa: tab **Cài đặt** của app master → thẻ
+     *Khay chứa (Stacking)*, nhấn Enter là lưu.
    - **Số khay hiện có**: tab **Vận hành** → thẻ Thống kê → mục *Khay chứa*. Còn 1 chỗ thì hiện màu vàng (sắp đầy); đầy thì
      START bị chặn (báo rõ khay nào đầy). Thay khay chứa rỗng rồi bấm **Đã thay khay** (đếm về 0); nút **Sửa** để nhập tay số khay.
    - Nếu Z tầng đó vượt giới hạn Z max thì cũng không cho START; giảm số tầng tối đa hoặc chiều cao 1 tầng.

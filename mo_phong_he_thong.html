@@ -327,7 +327,7 @@ const LAY = {
 const TC = { beltV: 60, strokeT: 0.6, cylTimer: 1.0, feedT: 2.0, piVisT: 1.0, ledStep: 0.5, piStall: 2.0, gripT: 0.3,
              cb1Delay: 0.5 };                     // PLC trễ 0,5 s sau CB1 mới dừng băng tải (khay tì sát thanh chặn)
 const MAX_STACK = 10;                              // tháp cao ~270 mm, khay 25 mm -> tối đa 10 phôi
-// Thời gian chờ của PC (giống tab Cài đặt → Thời gian chờ của app master; robot dài hơn vì trục Z chỉ 7 mm/s)
+// Thời gian chờ của PC (robot dài hơn vì trục Z chỉ 7 mm/s)
 const TO = { feed: 5, cb1: 20, cyl: 3, cam: 10, func: 20, cb2: 15, robot: 150, home: 90 };
 const PROG_OF = { "ĐẠT": "Chương trình 1", "LỖI 2": "Chương trình 2", "LỖI 1": "Chương trình 3" };
 const BIN_OF = { "ĐẠT": "DAT", "LỖI 1": "LOI1", "LỖI 2": "LOI2" };

@@ -1025,17 +1025,6 @@ class MasterApp(ctk.CTk):
         v.grid_columnconfigure((0, 1, 2), weight=1, uniform="s")
         v.grid_rowconfigure(0, weight=1)
 
-        def field(parent, label, value, unit=""):
-            r = ctk.CTkFrame(parent, fg_color="transparent")
-            r.pack(fill="x", pady=4)
-            ctk.CTkLabel(r, text=label, font=(F, 12), text_color=TEXT, anchor="w").pack(side="left")
-            if unit:
-                ctk.CTkLabel(r, text=unit, font=(F, 11), text_color=DIM, width=30, anchor="w").pack(side="right")
-            e = ctk.CTkEntry(r, width=150, height=30, corner_radius=8, fg_color=INPUT, border_color=BORDER,
-                             text_color=TEXT, font=(F, 12))
-            e.insert(0, value)
-            e.pack(side="right", padx=(0, 4))
-
         def section(parent, title):
             ctk.CTkLabel(parent, text=title, font=(FB, 11), text_color=DIM, anchor="w").pack(fill="x", pady=(10, 0))
 
@@ -1089,17 +1078,9 @@ class MasterApp(ctk.CTk):
                       fg_color=BTN_SOFT, hover_color=BTN_SOFT_HOVER,
                       command=self._connect_all).pack(fill="x", pady=(14, 0))
 
-        to = Card(v, "Thời gian chờ (timeout)", "⏱")
-        to.grid(row=0, column=1, sticky="nsew", padx=6)
-        for label, val in (("Chờ cấp phôi xong", "5"), ("Chờ PCB tới CB1", "20"), ("Chờ xi lanh xong hành trình", "3"),
-                           ("Chờ ảnh camera (Pi)", "10"),
-                           ("Chờ test chức năng", "20"), ("Chờ cảm biến CB2", "10"), ("Chờ robot phân loại", "30")):
-            field(to.body, label, val, "s")
-        ctk.CTkLabel(to.body, text="Quá thời gian → hệ thống báo lỗi, dừng, chờ Reset (nhánh B của lưu đồ).",
-                     font=(F, 10), text_color=DISABLED, wraplength=320, justify="left").pack(anchor="w", pady=(8, 0))
-
         # ---- khay chứa (xếp chồng): THẬT — lưu ngay vào data/stack_state.json khi Enter / rời ô ----
-        section(to.body, "Khay chứa (Stacking)")
+        to = Card(v, "Khay chứa (Stacking)", "📦")
+        to.grid(row=0, column=1, sticky="nsew", padx=6)
         head = ctk.CTkFrame(to.body, fg_color="transparent")
         head.pack(fill="x")
         head.grid_columnconfigure(0, weight=1)
