@@ -1,1 +1,75 @@
-{}
+{
+  "Chương trình 1": {
+    "description": "",
+    "steps": [
+      {
+        "type": "MOVE",
+        "point": "Upper pick"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "Pick"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "GRIP",
+        "action": "ON"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "Upper pick"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "Upper Dat"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "Dat"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "GRIP",
+        "action": "OFF"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "Upper Dat"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "Upper pick"
+      }
+    ]
+  }
+}
