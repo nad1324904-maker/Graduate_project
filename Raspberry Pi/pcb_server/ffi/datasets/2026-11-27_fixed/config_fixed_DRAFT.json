@@ -1,0 +1,232 @@
+{
+ "image_size": [
+  1920,
+  1080
+ ],
+ "components": [
+  {
+   "name": "U1",
+   "type": "ic",
+   "roi": [
+    908,
+    450,
+    285,
+    156
+   ],
+   "notch_roi": [
+    929,
+    505,
+    37,
+    38
+   ],
+   "notch_side": "left",
+   "notch_source": "manual",
+   "notch_edge_min_score": 0.65,
+   "notch_edge_min_gap": 0.1,
+   "notch_edge_min_coverage": 0.65,
+   "orientation_marker": "notch_template",
+   "notch_min_score": 0.8,
+   "notch_min_gap": 0.2
+  },
+  {
+   "name": "U2",
+   "type": "ic",
+   "roi": [
+    1008,
+    640,
+    150,
+    158
+   ],
+   "notch_roi": [
+    1066,
+    654,
+    37,
+    29
+   ],
+   "notch_side": "top",
+   "notch_source": "manual",
+   "notch_reversed_max_score": 0.68,
+   "orientation_marker": "notch_template",
+   "notch_min_score": 0.8,
+   "notch_min_gap": 0.2
+  },
+  {
+   "name": "DS1",
+   "type": "led7",
+   "roi": [
+    995,
+    61,
+    214,
+    302
+   ]
+  },
+  {
+   "name": "R1",
+   "type": "resistor",
+   "roi": [
+    754,
+    130,
+    154,
+    68
+   ]
+  },
+  {
+   "name": "R2",
+   "type": "resistor",
+   "roi": [
+    743,
+    205,
+    154,
+    67
+   ]
+  },
+  {
+   "name": "R3",
+   "type": "resistor",
+   "roi": [
+    739,
+    322,
+    152,
+    66
+   ]
+  },
+  {
+   "name": "R4",
+   "type": "resistor",
+   "roi": [
+    1280,
+    126,
+    177,
+    69
+   ]
+  },
+  {
+   "name": "R5",
+   "type": "resistor",
+   "roi": [
+    1295,
+    214,
+    178,
+    67
+   ]
+  },
+  {
+   "name": "R6",
+   "type": "resistor",
+   "roi": [
+    1291,
+    321,
+    178,
+    66
+   ]
+  },
+  {
+   "name": "R7",
+   "type": "resistor",
+   "roi": [
+    1296,
+    448,
+    179,
+    64
+   ]
+  },
+  {
+   "name": "R8",
+   "type": "resistor",
+   "roi": [
+    751,
+    652,
+    76,
+    170
+   ]
+  },
+  {
+   "name": "R9",
+   "type": "resistor",
+   "roi": [
+    1342,
+    666,
+    92,
+    195
+   ]
+  },
+  {
+   "name": "SW1",
+   "type": "button",
+   "roi": [
+    711,
+    461,
+    101,
+    122
+   ]
+  },
+  {
+   "name": "C1",
+   "type": "cap",
+   "roi": [
+    1319,
+    556,
+    162,
+    126
+   ]
+  },
+  {
+   "name": "RV1",
+   "type": "trimpot",
+   "roi": [
+    1245,
+    693,
+    119,
+    145
+   ]
+  },
+  {
+   "name": "J1",
+   "type": "terminal",
+   "roi": [
+    1014,
+    803,
+    191,
+    208
+   ]
+  }
+ ],
+ "reference": "ffi/datasets/2026-11-27_fixed/ref_01.jpg",
+ "required_components": [
+  "U1",
+  "U2",
+  "DS1",
+  "R1",
+  "R2",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "SW1",
+  "C1",
+  "RV1",
+  "J1"
+ ],
+ "note": "NHAP profile co dinh 27/11/2026: anh goc ref_01 (nguoi dung xac nhan du, dung chieu). ROI chuyen tu 111 + tinh chinh; IC notch_template; nguong co/thieu 0.42/0.70 tu tap phat trien (ok_01-05, u1/u2/ds1_nguoc_01-02, thieu_01). Chua phai config chinh thuc.",
+ "capture_rotation": "180",
+ "board_segmentation": "dark_tray",
+ "presence_mode": "edge_density",
+ "camera_controls": {
+  "auto_exposure": 1,
+  "exposure_time_absolute": 70000,
+  "power_line_frequency": 1,
+  "gain": 3,
+  "brightness": 10,
+  "contrast": 256,
+  "saturation": 400,
+  "gamma": 20,
+  "white_balance_temperature": 4500,
+  "sharpness": 125,
+  "backlight_compensation": 0
+ },
+ "edge_missing_thr": 0.42,
+ "edge_present_thr": 0.7
+}

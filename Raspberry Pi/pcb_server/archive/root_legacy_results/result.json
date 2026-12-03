@@ -1,0 +1,239 @@
+{
+  "align": {
+    "ok": true,
+    "method": "board_quad+features",
+    "rotation_deg": 0,
+    "coarse_score": 0.48,
+    "feature_inliers": 16,
+    "score": 0.633
+  },
+  "threshold": 0.3,
+  "results": [
+    {
+      "name": "R1",
+      "type": "resistor",
+      "roi": [
+        374,
+        508,
+        318,
+        76
+      ],
+      "score": 0.976,
+      "ncc": 0.393,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "R2",
+      "type": "resistor",
+      "roi": [
+        374,
+        675,
+        312,
+        76
+      ],
+      "score": 0.486,
+      "ncc": 0.311,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "R3",
+      "type": "resistor",
+      "roi": [
+        355,
+        903,
+        340,
+        107
+      ],
+      "score": 0.012,
+      "ncc": 0.067,
+      "present": false,
+      "uncertain": false
+    },
+    {
+      "name": "R4",
+      "type": "resistor",
+      "roi": [
+        1417,
+        511,
+        323,
+        79
+      ],
+      "score": 0.034,
+      "ncc": 0.079,
+      "present": false,
+      "uncertain": false
+    },
+    {
+      "name": "R5",
+      "type": "resistor",
+      "roi": [
+        1417,
+        658,
+        320,
+        85
+      ],
+      "score": 0.05,
+      "ncc": 0.082,
+      "present": false,
+      "uncertain": false
+    },
+    {
+      "name": "R6",
+      "type": "resistor",
+      "roi": [
+        1428,
+        886,
+        306,
+        93
+      ],
+      "score": 0.894,
+      "ncc": 0.47,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "R7",
+      "type": "resistor",
+      "roi": [
+        1428,
+        1107,
+        337,
+        99
+      ],
+      "score": 1.009,
+      "ncc": 0.555,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "R8",
+      "type": "resistor",
+      "roi": [
+        440,
+        1553,
+        156,
+        309
+      ],
+      "score": 1.072,
+      "ncc": 0.742,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "R9",
+      "type": "resistor",
+      "roi": [
+        1553,
+        1596,
+        102,
+        289
+      ],
+      "score": 0.656,
+      "ncc": 0.721,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "U1",
+      "type": "ic",
+      "roi": [
+        727,
+        1138,
+        559,
+        292
+      ],
+      "score": 0.967,
+      "ncc": 0.557,
+      "present": true,
+      "uncertain": false,
+      "notch_score": 0.108
+    },
+    {
+      "name": "U2",
+      "type": "ic",
+      "roi": [
+        903,
+        1505,
+        295,
+        320
+      ],
+      "score": 0.995,
+      "ncc": 0.615,
+      "present": true,
+      "uncertain": false,
+      "notch_score": 0.655
+    },
+    {
+      "name": "DS1",
+      "type": "led7",
+      "roi": [
+        886,
+        397,
+        420,
+        604
+      ],
+      "score": 0.937,
+      "ncc": 0.636,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "SW1",
+      "type": "button",
+      "roi": [
+        309,
+        1192,
+        181,
+        170
+      ],
+      "score": 0.929,
+      "ncc": 0.605,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "C1",
+      "type": "cap",
+      "roi": [
+        1562,
+        1346,
+        221,
+        193
+      ],
+      "score": 0.727,
+      "ncc": 0.645,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "RV1",
+      "type": "trimpot",
+      "roi": [
+        1368,
+        1598,
+        187,
+        281
+      ],
+      "score": 0.846,
+      "ncc": 0.618,
+      "present": true,
+      "uncertain": false
+    },
+    {
+      "name": "J1",
+      "type": "terminal",
+      "roi": [
+        934,
+        1828,
+        335,
+        391
+      ],
+      "score": 0.919,
+      "ncc": 0.542,
+      "present": true,
+      "uncertain": false
+    }
+  ]
+}

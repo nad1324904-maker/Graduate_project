@@ -1,0 +1,24 @@
+# Python environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# VS Code settings
+.vscode/
+
+# Generated images
+preview.png
+aligned.png
+result.png
+
+# Temporary files
+*.tmp
+*.log
+
+# Secrets
+.env
+.env.*

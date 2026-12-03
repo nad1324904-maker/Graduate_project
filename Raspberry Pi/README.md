@@ -95,10 +95,10 @@ Thời gian đo trên Pi thật (30/11–03/12/2026):
 
 ---
 
-## 4. Code server trên Pi: `pcb_server/`
+## 4. Code xử lý ảnh trên Pi: `pcb_server/`
 
-Bản sao code đang chạy trên Pi (`/home/pi/PCB`) lúc commit. Code gốc nằm trong repo riêng của người phụ trách xử lý ảnh.
-Repo đó có thêm dữ liệu ảnh, test và nhật ký.
+Bản sao repo riêng của người phụ trách xử lý ảnh (repo `PCB`, commit `2bb48a9`, 03/12/2026). Gồm code, test, công cụ,
+tài liệu và bộ ảnh hiện hành. Code chạy trên Pi (`/home/pi/PCB`) cùng nội dung với bản này (trong repo nhóm, mọi file văn bản lưu xuống dòng LF).
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -106,8 +106,20 @@ Repo đó có thêm dữ liệu ảnh, test và nhật ký.
 | `inspection_pipeline/run.py`, `engine.py`, `camera.py` | quy trình kiểm tra ngoại quan, điều khiển camera USB |
 | `inspection_pipeline/function_test.py`, `led_counter/` | bước `function`: đọc LED 7 đoạn, quyết định PASS / FAIL2 |
 | `core/` | căn ảnh, kiểm tra có/thiếu linh kiện, kiểm tra chiều IC |
-| `ffi/datasets/2026-11-29_co_hop/` | profile hiện hành (`config_co_hop_DRAFT.json`, ảnh gốc `ref_01.jpg`) cho hộp che có đèn |
+| `ffi/datasets/2026-11-29_co_hop/` | **profile hiện hành** (`config_co_hop_DRAFT.json`, ảnh gốc `ref_01.jpg`) cho hộp che có đèn |
+| `ffi/datasets/` (các thư mục khác) | ảnh thật đã dùng để chỉnh và kiểm chứng ngưỡng (mạch đúng, ngược IC, thiếu điện trở, ảnh live) |
+| `tools/` | công cụ trên PC: khoanh vùng linh kiện, căn khung camera (`camera_guide.py`), thử TCP |
+| `tests/` | kiểm thử tự động (`python -m unittest discover -s tests`) |
+| `docs/CODEX_HANDOFF.md` | nhật ký kỹ thuật: mọi lần đổi ngưỡng / thuật toán, lý do, kết quả đo |
+| `AGENTS.md`, `README.md` | quy tắc làm việc và sơ đồ thư mục của repo PCB |
 | `pcb-tcp.service` | dịch vụ systemd tự chạy server khi Pi khởi động |
+
+**Không đưa lên** vì quá nặng (khoảng 900 MB): `ffi/legacy/` (dữ liệu setup cũ), `outputs/` (kết quả thử cũ), video LED
+`ffi/datasets/2026-11-30_led/`. Do đó, chạy test trong bản này:
+- `test_co_hop_profile`, `test_tcp_response` đạt hết. `test_function_test` đạt; 6 test cần video LED được bỏ qua.
+- Khoảng 18 test của các setup cũ (`test_orientation`, `test_raw_orientation`, `test_u2_orientation_safety`,
+  `test_presence_new_background`, `test_live_stability`...) báo lỗi **vì thiếu ảnh cũ**, không phải lỗi code. Muốn chạy
+  đủ thì lấy dữ liệu từ máy người phụ trách xử lý ảnh.
 
 Cài và chạy trên Pi (Raspberry Pi OS, camera USB `/dev/video0`):
 

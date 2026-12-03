@@ -1,0 +1,46 @@
+{
+  "results": [
+    {
+      "state": "reversed",
+      "detail": "cham den o dau trai (trai=12.0, phai=0.0) (chuan: phai)",
+      "method": "dot",
+      "name": "U1",
+      "type": "ic",
+      "roi": [
+        727,
+        1138,
+        559,
+        292
+      ]
+    },
+    {
+      "state": "unsure",
+      "method": "template",
+      "detail": "khong dinh vi duoc than IC tren anh golden (golden dang la anh chuan: chan IC trong anh do bi che; hay chup board_ok.jpg rieng, IC lap dung chieu)",
+      "name": "U2",
+      "type": "ic",
+      "roi": [
+        903,
+        1505,
+        295,
+        320
+      ]
+    },
+    {
+      "state": "reversed",
+      "detail": "cham DP o tren-trai (chuan: duoi-phai)",
+      "pos": [
+        975,
+        399
+      ],
+      "name": "DS1",
+      "type": "led7",
+      "roi": [
+        886,
+        397,
+        420,
+        604
+      ]
+    }
+  ]
+}

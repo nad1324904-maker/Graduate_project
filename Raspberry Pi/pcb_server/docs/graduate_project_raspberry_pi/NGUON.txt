@@ -1,0 +1,2 @@
+Nguon: https://github.com/nad1324904-maker/Graduate_project (thu muc "Raspberry Pi"), commit a378ccc, lay ngay 29/11/2026.
+Ban tham khao cua nhom; KHONG chinh sua o day. Ban dang dung: tools/pi_tcp_test_ui.py.

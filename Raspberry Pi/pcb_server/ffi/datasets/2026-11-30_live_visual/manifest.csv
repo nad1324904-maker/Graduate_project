@@ -1,0 +1,9 @@
+file,board,label,note
+b1_dung_sac_moi_01.jpg,1,dung,TCP live 30/11 toi (run 221333) - cu sac den moi; R4 0.62 R9 0.59 -> UNKNOWN voi nguong 0.70
+b1_dung_sac_moi_02.jpg,1,dung,dat lai mach (run 221629); R4 0.71 R9 0.66
+b1_dung_sac_yeu_01.jpg,1,dung,cu sac yeu hon (run 222443); R4 0.71 R9 0.64
+b1_dung_lau_u1_01.jpg,1,dung,sau khi lau khe U1 (run 225150); PASS R4 0.94 R9 0.74 U1 0.96/0.72. 3 anh truoc: khe U1 co vet ban -> U1 unsure
+b3_nguoc_ds1_mu_01.jpg,3,nguoc_ds1,kiem tra mu (nguoi dung chua noi la mach nao) run 031200: FAIL1 REVERSED DS1 - dung
+b2_nguoc_u1_u2_01.jpg,2,nguoc_u1_u2,sau khi ha U1 gap 0.10 (run 053630): FAIL1 REVERSED U1+U2 - dung (KIEM CHUNG, khong dung de chon nguong)
+b4_thieu_r_01.jpg,4,thieu_r1_r9,run 053843: FAIL1 MISSING R1-R9, diem tro 0.12-0.26 (KIEM CHUNG nguong 0.50/0.42)
+b5_led_hong_01.jpg,5,du_linh_kien_led_hong,run 054107: PASS (linh kien) - dung; LED se kiem rieng
