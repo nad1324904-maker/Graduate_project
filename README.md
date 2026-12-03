@@ -74,13 +74,13 @@ PCB INSPECTION/
 ├── UI/                             App master trên PC (Python)
 │   ├── main.py                     Điểm khởi động (python main.py)
 │   ├── comm/                       Giao tiếp robot: uart_protocol.py, uart_backend.py, offline_backend.py · Raspberry Pi: pi_link.py
-│   ├── core/                       Logic robot: kinematics, robot_config, point_store, program_store, program_executor, stack_store
+│   ├── core/                       Logic robot: kinematics, robot_config, point_store, program_store, program_executor, stack_store, history_store
 │   ├── ui/
 │   │   ├── master_app.py           App master: tab Vận hành / Robot / Lịch sử / Cài đặt
 │   │   ├── robot_panel.py          Toàn bộ giao diện robot (nhúng trong tab Robot)
 │   │   ├── robot_tab/, visual_tab/, settings_tab/   Các phần của giao diện robot
 │   │   └── theme.py, widgets.py, perf.py
-│   ├── data/                       robot_config.json, points.json, programs.json, stack_state.json (số khay đã xếp)
+│   ├── data/                       robot_config.json, points.json, programs.json, stack_state.json (số khay đã xếp), history/ (lịch sử PCB)
 │   └── tools/uart_tool.py          Gửi lệnh tay tới STM32 không cần GUI (dùng khi thử phần cứng)
 ├── PLC/                            (chưa có)
 └── Raspberry Pi/                   Tool thử pi_tcp_test_ui.py + README (giao thức TCP/IP)
@@ -158,6 +158,12 @@ Mỗi 1 ms, ngắt TIM9 chạy lần lượt cho từng trục:
 ## 5. Giao diện PC — chức năng
 
 App master (`UI/`, chạy `python main.py`) có 4 tab: **Vận hành** (dây chuyền, AUTO / MANUAL), **Robot**, **Lịch sử**, **Cài đặt**.
+
+**Lịch sử PCB** ([core/history_store.py](UI/core/history_store.py)): mỗi lần Raspberry Pi trả kết quả kiểm tra là thêm 1 dòng
+vào `UI/data/history/<ngày>.csv` (mở thẳng bằng Excel), kèm ảnh `history/images/<ngày>/<mã>.jpg`. Robot xếp xong thì cột
+*Robot* ghi khay đã vào (hoặc lỗi). Mã PCB đánh lại từ #0001 mỗi ngày. Tab **Lịch sử**: chọn ngày, lọc Đạt / Lỗi 1 / Lỗi 2,
+bấm đúp 1 dòng để xem ảnh, **Xuất CSV** các dòng đang hiện. Thẻ **Thống kê hôm nay** ở tab Vận hành đếm từ lịch sử này.
+Thư mục `history/` không đưa lên git.
 Toàn bộ giao diện điều khiển robot nằm trong tab **Robot**, mô tả dưới đây. Tab Robot có 4 tab con, cùng **nút ■ STOP màu đỏ**
 và **nút ⛔ E-STOP** luôn hiện trên thanh đầu tab; log của robot ghi chung vào **Log ở đáy app master** (có tiền tố `Robot:`).
 
@@ -300,7 +306,7 @@ python main.py --scale 0.85    # thu nhỏ giao diện (máy yếu / màn hình 
      → khay thứ 2 thả cao hơn 25 mm. Số đếm tăng 1 sau Step **GRIP OFF** kế tiếp (lúc khay đã được thả).
    - **Chiều cao 1 tầng** và **số tầng tối đa** của từng khay chứa: tab **Cài đặt** của app master → thẻ
      *Khay chứa (Stacking)*, nhấn Enter là lưu.
-   - **Số khay hiện có**: tab **Vận hành** → thẻ Thống kê → mục *Khay chứa*. Còn 1 chỗ thì hiện màu vàng (sắp đầy); đầy thì
+   - **Số khay hiện có**: tab **Vận hành** → thẻ Thống kê hôm nay → mục *Khay chứa*. Còn 1 chỗ thì hiện màu vàng (sắp đầy); đầy thì
      START bị chặn (báo rõ khay nào đầy). Thay khay chứa rỗng rồi bấm **Đã thay khay** (đếm về 0); nút **Sửa** để nhập tay số khay.
    - Nếu Z tầng đó vượt giới hạn Z max thì cũng không cho START; giảm số tầng tối đa hoặc chiều cao 1 tầng.
    - Nút **🤖 Robot phân loại** (MANUAL) chạy thật **Chương trình 1 / 3 / 2** cho PCB Đạt / Lỗi 1 / Lỗi 2 khi robot đã kết

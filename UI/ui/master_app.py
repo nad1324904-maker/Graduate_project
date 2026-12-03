@@ -8,7 +8,9 @@ Hiện trạng:
   - Raspberry Pi: THẬT (TCP, comm/pi_link.py; kết nối ở tab Cài đặt; MANUAL: Chụp ảnh / Kiểm tra PCB / Test chức năng).
   - Khay chứa (Stacking = xếp chồng): THẬT — số khay / chiều cao tầng / tối đa (core/stack_store.py), robot cộng Z theo đó.
   - MANUAL "Robot phân loại": THẬT khi robot đã kết nối + HOME (chạy Chương trình 1/3/2), chưa kết nối thì giả lập.
-  - PLC, chế độ AUTO, thống kê, lịch sử: dữ liệu mẫu, các nút chỉ ghi Log (hoặc giả lập phản hồi).
+  - Lịch sử PCB + thẻ Thống kê hôm nay: THẬT — mỗi lần Pi trả kết quả là 1 dòng (core/history_store.py, CSV theo
+    ngày ở data/history/, kèm ảnh); robot xếp xong thì cập nhật cột Robot.
+  - PLC, chế độ AUTO, tiến trình chu kỳ: dữ liệu mẫu, các nút chỉ ghi Log (hoặc giả lập phản hồi).
 
 Một app duy nhất mở cổng COM của STM32 → phần tự động của master gọi thẳng self.robot.backend / self.robot.executor.
 """
@@ -17,6 +19,7 @@ import io
 import os
 import time
 import tkinter as tk
+from tkinter import filedialog, ttk
 from datetime import datetime
 
 import customtkinter as ctk
@@ -25,6 +28,7 @@ from PIL import Image, ImageTk
 from comm.errors import UartError
 from comm.pi_link import DEFAULT_HOST as PI_HOST, DEFAULT_PORT as PI_PORT, RESULTS as PI_RESULTS, PiClient
 from comm.uart_backend import list_available_ports
+from core.history_store import HistoryError, HistoryStore
 from core.paths import ROOT_DIR
 from core.program_executor import ExecState, ExecutorError
 from core.program_store import ProgramError
@@ -74,8 +78,8 @@ class Card(ctk.CTkFrame):
         head.pack(fill="x", padx=14, pady=(10, 4))
         ctk.CTkLabel(head, text=icon, font=(F, 15), text_color=ACCENT).pack(side="left")
         ctk.CTkLabel(head, text=title, font=(FB, 13), text_color=TEXT).pack(side="left", padx=(8, 0))
-        if right_text:
-            ctk.CTkLabel(head, text=right_text, font=(F, 11), text_color=DIM).pack(side="right")
+        self.right_label = ctk.CTkLabel(head, text=right_text or "", font=(F, 11), text_color=DIM)
+        self.right_label.pack(side="right")
         self.body = ctk.CTkFrame(self, fg_color="transparent")
         self.body.pack(fill="both", expand=True, padx=14, pady=(0, 12))
 
@@ -126,7 +130,10 @@ class MasterApp(ctk.CTk):
         # Xếp chồng: số khay trong từng khay chứa + chiều cao 1 tầng + số tầng tối đa (data/stack_state.json),
         # dùng chung với robot (ProgramExecutor cộng Z cho Step MOVE có đánh dấu xếp chồng)
         self.stack = StackStore()
-        self._sort_job = None                     # (chương trình, loại PCB) robot đang chạy từ nút "Robot phân loại"
+        self._sort_job = None    # (chương trình, loại PCB, mã PCB, chọn tay?) robot đang chạy từ nút "Robot phân loại"
+        # Lịch sử PCB: CSV theo ngày ở data/history/ (+ ảnh). _hist_id = mã PCB của kết quả Pi đang hiện ở "PCB hiện tại"
+        self.history = HistoryStore()
+        self._hist_id = None
 
         self._build_header()
         self.content = ctk.CTkFrame(self, fg_color="transparent")
@@ -142,11 +149,15 @@ class MasterApp(ctk.CTk):
         }
         self.stack.add_listener(self._refresh_bins)
         self._refresh_bins()
+        self.history.add_listener(self._on_history_changed)
+        self._on_history_changed()
         self._show_tab("operate")
         self._tick_clock()
         self._poll_devices()
 
         self.log("Khởi động app master. Robot và Raspberry Pi: kết nối thật ở tab Cài đặt; PLC: dữ liệu mẫu.")
+        if self.history.load_error:
+            self.log(f"Lịch sử: {self.history.load_error}", "ERROR")
 
     # ---------------- HEADER ----------------
     def _build_header(self):
@@ -472,6 +483,14 @@ class MasterApp(ctk.CTk):
             self._m_result = text
             self._refresh_type()
             self.log(f"Pi: kết quả kiểm tra {code} → PCB {text} ({note}).", "OK" if code == "PASS" else "WARN")
+            try:
+                row = self.history.add(code, pi_ms=pt if isinstance(pt, (int, float)) else None, total_ms=rtt,
+                                       image=img, note=", ".join(f"{k}={v}" for k, v in extra.items()))
+                self._hist_id = row["id"]
+                self._set_pcb_row("pi", text, kind, f"#{row['id']} · {note}")
+            except HistoryError as e:
+                self._hist_id = None
+                self.log(f"Lịch sử: {e}", "ERROR")
             if on_done:
                 on_done(code)
         self.pi.request("inspect", done)
@@ -517,6 +536,7 @@ class MasterApp(ctk.CTk):
 
     def _clear_manual_result(self):
         self._m_result = None
+        self._hist_id = None
         self._m_choice = TYPE_AUTO
         self._set_pcb_row("pi", "CHƯA CÓ", "gray", "chưa có kết quả inspect")
         self._refresh_type()
@@ -533,10 +553,13 @@ class MasterApp(ctk.CTk):
         r = self.robot
         if not r._connected():                    # chưa kết nối STM32: giữ phản hồi giả lập như trước
             self.log(f"Gửi robot chạy {prog} (PCB {t}{how})... (demo — robot chưa kết nối)")
+            hid = self._hist_id
 
             def done():
                 self.log(f"Robot: {prog} xong (demo).", "OK")
+                self._hist_update(hid, robot="demo (robot chưa kết nối)")
                 self._m_result = None
+                self._hist_id = None
                 self._refresh_type()
             self.after(1500, done)
             return
@@ -556,7 +579,8 @@ class MasterApp(ctk.CTk):
             self.log(f"Robot: {e}", "ERROR")
             self._set_pcb_row("robot", "KHÔNG CHẠY", "red", str(e)[:70])
             return
-        self._sort_job = (prog, t)
+        self._sort_job = (prog, t, self._hist_id, self._m_choice != TYPE_AUTO)
+        self._hist_update(self._hist_id, robot=f"đang chạy {prog}")
         self._set_pcb_row("robot", "ĐANG CHẠY", "blue", prog)
         self.log(f"Robot: START {prog} (PCB {t}{how}).", "OK")
 
@@ -567,16 +591,28 @@ class MasterApp(ctk.CTk):
         state = self.robot.executor.state
         if state in (ExecState.RUNNING, ExecState.PAUSED):
             return
-        prog, t = self._sort_job
+        prog, t, hid, manual = self._sort_job
         self._sort_job = None
         if state == ExecState.COMPLETED:
             self.log(f"Robot: {prog} xong — PCB {t} đã vào khay.", "OK")
+            self._hist_update(hid, robot=f"Khay {t.capitalize()}" + (" (chọn tay)" if manual else ""))
             self._m_result = None
+            self._hist_id = None
             self._refresh_type()
         else:
             why = self.robot.executor.error_message or state.value
             self.log(f"Robot: {prog} không hoàn thành ({why}).", "ERROR")
             self._set_pcb_row("robot", "DỪNG", "red", why[:70])
+            self._hist_update(hid, robot=f"LỖI: {why}"[:120])
+
+    def _hist_update(self, hid, **fields):
+        """Cập nhật 1 dòng lịch sử (bỏ qua nếu PCB này không có dòng — vd chọn tay mà chưa kiểm tra)."""
+        if not hid:
+            return
+        try:
+            self.history.update(hid, **fields)
+        except HistoryError as e:
+            self.log(f"Lịch sử: {e}", "ERROR")
 
     def _build_current_pcb_card(self, parent):
         """Ảnh camera ở trên (giãn theo thẻ), bên dưới là 3 trạng thái (Pi / ảnh / robot) xếp 1 hàng + Kết luận."""
@@ -647,34 +683,35 @@ class MasterApp(ctk.CTk):
         cv.create_image(w / 2, h / 2, image=self._cam_photo)
 
     def _build_stats_card(self, parent):
-        c = Card(parent, "Thống kê ca làm việc", "📊", right_text="từ 13:00")
+        """Thống kê HÔM NAY, đếm từ lịch sử PCB (core/history_store.py) — vẽ lại trong _refresh_stats."""
+        c = Card(parent, "Thống kê hôm nay", "📊", right_text="chưa có PCB")
+        self.stats_card = c
         b = c.body
         top = ctk.CTkFrame(b, fg_color="transparent")
         top.pack(fill="x")
-        ctk.CTkLabel(top, text="127", font=(FB, 28), text_color=TEXT).pack(side="left")
-        ctk.CTkLabel(top, text="  PCB đã xử lý", font=(F, 12), text_color=DIM).pack(side="left", pady=(12, 0))
-        ctk.CTkLabel(top, text="92.1 %", font=(FB, 20), text_color=GREEN).pack(side="right", pady=(8, 0))
+        self.stat_total = ctk.CTkLabel(top, text="0", font=(FB, 28), text_color=TEXT)
+        self.stat_total.pack(side="left")
+        ctk.CTkLabel(top, text="  PCB đã kiểm tra", font=(F, 12), text_color=DIM).pack(side="left", pady=(12, 0))
+        self.stat_pct = ctk.CTkLabel(top, text="— %", font=(FB, 20), text_color=DIM)
+        self.stat_pct.pack(side="right", pady=(8, 0))
 
         # thanh tỉ lệ Đạt / Lỗi 1 / Lỗi 2
-        counts = (("Đạt", 117, GREEN, "green"), ("Lỗi 1 — ngoại quan", 6, AMBER, "amber"),
-                  ("Lỗi 2 — chức năng", 4, RED, "red"))
-        bar = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=6, height=12)
-        bar.pack(fill="x", pady=(4, 8))
-        bar.pack_propagate(False)
-        total = sum(n for _, n, _, _ in counts)
-        x = 0.0
-        for _, n, col, _ in counts:
-            seg = ctk.CTkFrame(bar, fg_color=col, corner_radius=0, height=12)
-            seg.place(relx=x, rely=0, relwidth=n / total, relheight=1)
-            x += n / total
-        for name, n, col, kind in counts:
+        self.stat_bar = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=6, height=12)
+        self.stat_bar.pack(fill="x", pady=(4, 8))
+        self.stat_bar.pack_propagate(False)
+        self.stat_segs = {}
+        self.stat_counts = {}
+        for key, name, col in (("ĐẠT", "Đạt", GREEN), ("LỖI 1", "Lỗi 1 — ngoại quan", AMBER),
+                               ("LỖI 2", "Lỗi 2 — chức năng", RED)):
+            self.stat_segs[key] = ctk.CTkFrame(self.stat_bar, fg_color=col, corner_radius=0, height=12)
             r = ctk.CTkFrame(b, fg_color="transparent")
             r.pack(fill="x", pady=0)
             ctk.CTkLabel(r, text="■", font=(F, 12), text_color=col).pack(side="left")
             ctk.CTkLabel(r, text=name, font=(F, 12), text_color=TEXT).pack(side="left", padx=(6, 0))
-            ctk.CTkLabel(r, text=str(n), font=(FB, 13), text_color=TEXT).pack(side="right")
-        ctk.CTkLabel(b, text="Chu kỳ trung bình 12.8 s · ~281 PCB/giờ", font=(F, 10), text_color=DISABLED
-                     ).pack(anchor="w", pady=(6, 0))
+            self.stat_counts[key] = ctk.CTkLabel(r, text="0", font=(FB, 13), text_color=TEXT)
+            self.stat_counts[key].pack(side="right")
+        self.stat_avg = ctk.CTkLabel(b, text="", font=(F, 10), text_color=DISABLED)
+        self.stat_avg.pack(anchor="w", pady=(6, 0))
 
         # ---- khay chứa (xếp chồng): THẬT — số khay đã xếp trong từng khay chứa, robot cộng Z theo số này ----
         ctk.CTkFrame(b, fg_color=BORDER, height=1).pack(fill="x", pady=(6, 2))
@@ -820,57 +857,174 @@ class MasterApp(ctk.CTk):
     # ============================================================
     # TAB LỊCH SỬ
     # ============================================================
+    HIST_COLS = (("id", "Mã PCB", 70), ("time", "Thời gian", 80), ("visual", "Ngoại quan", 100),
+                 ("function", "Chức năng", 100), ("result", "Kết luận", 80), ("total_ms", "Pi xử lý", 80),
+                 ("robot", "Robot", 190), ("image", "Ảnh", 50), ("note", "Ghi chú", 260))
+    HIST_FILTER = {"Tất cả": None, "Đạt": "ĐẠT", "Lỗi 1": "LỖI 1", "Lỗi 2": "LỖI 2"}
+
     def _build_history_view(self):
+        """Lịch sử PCB THẬT (core/history_store.py): chọn ngày, lọc theo kết quả, bấm đúp 1 dòng để xem ảnh,
+        Xuất CSV các dòng đang hiện."""
         v = ctk.CTkFrame(self.content, fg_color="transparent")
         v.grid_columnconfigure(0, weight=1)
         v.grid_rowconfigure(0, weight=1)
-        c = Card(v, "Lịch sử PCB", "📋", right_text="127 bản ghi · ca từ 13:00")
+        c = Card(v, "Lịch sử PCB", "📋", right_text="")
         c.grid(row=0, column=0, sticky="nsew")
+        self.hist_card = c
+        self._hist_rows = []                      # các dòng đang hiện (sau khi lọc), cùng thứ tự với bảng
 
         tools = ctk.CTkFrame(c.body, fg_color="transparent")
         tools.pack(fill="x", pady=(0, 8))
-        ctk.CTkSegmentedButton(tools, values=["Tất cả", "Đạt", "Lỗi 1", "Lỗi 2"], height=30, font=(FB, 11),
-                               fg_color=BTN_SOFT, selected_color=ACCENT_SOFT, selected_hover_color="#bfdbfe",
-                               unselected_color=BTN_SOFT, unselected_hover_color=BTN_SOFT_HOVER,
-                               text_color=ACCENT_TEXT).pack(side="left")
-        ctk.CTkButton(tools, text="💾 Xuất CSV", width=100, height=30, corner_radius=8, font=(FB, 11),
-                      fg_color=BTN_SOFT, hover_color=BTN_SOFT_HOVER,
-                      command=lambda: self.log("Xuất CSV (demo)")).pack(side="right")
+        ctk.CTkLabel(tools, text="Ngày", font=(F, 12), text_color=DIM).pack(side="left")
+        self.hist_day = ctk.CTkOptionMenu(tools, values=self.history.days(), width=130, height=30, corner_radius=8,
+                                          fg_color=INPUT, button_color=BTN_SOFT, button_hover_color=BTN_SOFT_HOVER,
+                                          text_color=TEXT, font=(F, 12), command=lambda _: self._refresh_history())
+        self.hist_day.set(self.history.day)
+        self.hist_day.pack(side="left", padx=(6, 12))
+        self.hist_filter = ctk.CTkSegmentedButton(
+            tools, values=list(self.HIST_FILTER), height=30, font=(FB, 11), fg_color=BTN_SOFT,
+            selected_color=ACCENT_SOFT, selected_hover_color="#bfdbfe", unselected_color=BTN_SOFT,
+            unselected_hover_color=BTN_SOFT_HOVER, text_color=ACCENT_TEXT,
+            command=lambda _: self._refresh_history())
+        self.hist_filter.set("Tất cả")
+        self.hist_filter.pack(side="left")
+        btn = dict(height=30, corner_radius=8, font=(FB, 11), fg_color=BTN_SOFT, hover_color=BTN_SOFT_HOVER,
+                   text_color=TEXT)
+        ctk.CTkButton(tools, text="Xuất CSV", width=90, command=self._export_history, **btn).pack(side="right")
+        ctk.CTkButton(tools, text="Mở thư mục", width=100, command=self._open_history_folder, **btn
+                      ).pack(side="right", padx=(0, 6))
+        ctk.CTkButton(tools, text="Xem ảnh", width=80, command=self._open_history_image, **btn
+                      ).pack(side="right", padx=(0, 6))
 
-        cols = (("Mã PCB", 90), ("Thời gian", 100), ("Ngoại quan", 120), ("Chức năng", 120),
-                ("Kết luận", 120), ("Chu kỳ", 80), ("Ghi chú", 0))
-        head = ctk.CTkFrame(c.body, fg_color=INPUT, corner_radius=8)
-        head.pack(fill="x")
-        for name, wdt in cols:
-            ctk.CTkLabel(head, text=name, font=(FB, 11), text_color=DIM, width=wdt, anchor="w"
-                         ).pack(side="left", padx=8, pady=6, fill="x", expand=wdt == 0)
-        table = ctk.CTkScrollableFrame(c.body, fg_color="transparent")
-        table.pack(fill="both", expand=True)
-        sample = []
-        for k in range(40):
-            n = 127 - k
-            kind = "red" if n % 23 == 0 else ("amber" if n % 17 == 0 else "green")
-            vis = "LỖI" if kind == "amber" else "ĐẠT"
-            fun = "LỖI" if kind == "red" else ("—" if kind == "amber" else "ĐẠT")
-            res = {"green": "ĐẠT", "amber": "LỖI 1", "red": "LỖI 2"}[kind]
-            note = {"green": "", "amber": "thiếu linh kiện R12", "red": "LED 7 đoạn dừng ở số 4"}[kind]
-            t = time.strftime("%H:%M:%S", time.localtime(time.time() - k * 13))
-            sample.append((f"#{n:04d}", t, vis, fun, res, f"{12 + (k % 5) * 0.3:.1f} s", note, kind))
-        for i, (pid, t, vis, fun, res, cyc, note, kind) in enumerate(sample):
-            r = ctk.CTkFrame(table, fg_color=PANEL if i % 2 == 0 else "#f8fafc", corner_radius=6)
-            r.pack(fill="x")
-            vals = (pid, t, vis, fun, None, cyc, note)
-            for (name, wdt), val in zip(cols, vals):
-                if val is None:
-                    holder = ctk.CTkFrame(r, fg_color="transparent", width=wdt, height=26)
-                    holder.pack(side="left", padx=8, pady=3)
-                    holder.pack_propagate(False)
-                    pill(holder, res, kind, font_size=10).pack(side="left")
-                else:
-                    color = RED if val == "LỖI" else (TEXT if wdt else DIM)
-                    ctk.CTkLabel(r, text=val, font=(F, 11), text_color=color, width=wdt, anchor="w"
-                                 ).pack(side="left", padx=8, pady=3, fill="x", expand=wdt == 0)
+        st = ttk.Style(self)
+        st.theme_use("clam")
+        st.configure("Hist.Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT, rowheight=28,
+                     font=(F, 11), borderwidth=0)
+        st.configure("Hist.Treeview.Heading", background=INPUT, foreground=DIM, font=(FB, 11), relief="flat",
+                     borderwidth=0, padding=(6, 6))
+        st.map("Hist.Treeview", background=[("selected", ACCENT_SOFT)], foreground=[("selected", ACCENT_TEXT)])
+        st.map("Hist.Treeview.Heading", background=[("active", BTN_SOFT_HOVER)])
+        box = ctk.CTkFrame(c.body, fg_color=PANEL)
+        box.pack(fill="both", expand=True)
+        tv = ttk.Treeview(box, style="Hist.Treeview", columns=[k for k, _, _ in self.HIST_COLS], show="headings",
+                          selectmode="browse")
+        for key, name, wdt in self.HIST_COLS:
+            tv.heading(key, text=name, anchor="w")
+            tv.column(key, width=wdt, minwidth=40, anchor="w", stretch=key == "note")
+        sb = ctk.CTkScrollbar(box, command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        tv.pack(side="left", fill="both", expand=True)
+        tv.tag_configure("odd", background="#f8fafc")
+        tv.tag_configure("ĐẠT", foreground=GREEN_TEXT)
+        tv.tag_configure("LỖI 1", foreground=AMBER_TEXT)
+        tv.tag_configure("LỖI 2", foreground=RED_TEXT)
+        tv.bind("<Double-1>", lambda e: self._open_history_image())
+        self.hist_tv = tv
+        self.hist_empty = ctk.CTkLabel(c.body, text="", font=(F, 11), text_color=DISABLED)
+        self.hist_empty.pack(anchor="w", pady=(6, 0))
         return v
+
+    def _on_history_changed(self):
+        self._refresh_stats()
+        self._refresh_history()
+
+    def _refresh_history(self):
+        """Vẽ lại bảng lịch sử theo ngày + bộ lọc đang chọn (mới nhất ở trên)."""
+        days = self.history.days()
+        day = self.hist_day.get()
+        if day not in days:
+            day = self.history.day
+        self.hist_day.configure(values=days)
+        self.hist_day.set(day)
+        try:
+            rows = self.history.load_day(day)
+        except HistoryError as e:
+            self.log(f"Lịch sử: {e}", "ERROR")
+            rows = []
+        want = self.HIST_FILTER[self.hist_filter.get()]
+        shown = [r for r in reversed(rows) if want is None or r["result"] == want]
+        self._hist_rows = shown
+        tv = self.hist_tv
+        tv.delete(*tv.get_children())
+        for i, r in enumerate(shown):
+            src = r["source"] if r["source"] not in ("", "MANUAL") else ""
+            vals = {**r, "id": f"#{r['id']}", "total_ms": f"{r['total_ms']} ms" if r["total_ms"] else "",
+                    "image": "có" if r["image"] else "", "robot": r["robot"] or "chưa xếp",
+                    "note": " · ".join(x for x in (src, r["note"]) if x)}
+            tags = (r["result"],) + (("odd",) if i % 2 else ())
+            tv.insert("", "end", iid=str(i), values=[vals[k] for k, _, _ in self.HIST_COLS], tags=tags)
+        self.hist_card.right_label.configure(text=f"{len(shown)}/{len(rows)} bản ghi · data/history/{day}.csv")
+        if shown:
+            empty = ""
+        elif rows:
+            empty = "Không có dòng nào khớp bộ lọc."
+        else:
+            empty = ("Chưa có PCB nào. Ở chế độ MANUAL bấm Kiểm tra PCB / Test chức năng — mỗi lần Raspberry Pi trả "
+                     "kết quả sẽ thêm 1 dòng.")
+        self.hist_empty.configure(text=empty)
+
+    def _selected_history_row(self):
+        sel = self.hist_tv.selection()
+        return self._hist_rows[int(sel[0])] if sel else None
+
+    def _open_history_image(self):
+        r = self._selected_history_row()
+        if r is None:
+            self.log("Lịch sử: chọn 1 dòng trước (hoặc bấm đúp 1 dòng để xem ảnh).", "WARN")
+            return
+        path = self.history.image_path(r)
+        if not path or not os.path.exists(path):
+            self.log(f"Lịch sử: PCB #{r['id']} ({r['date']}) không có ảnh.", "WARN")
+            return
+        os.startfile(path)                        # mở bằng trình xem ảnh của Windows
+
+    def _open_history_folder(self):
+        os.makedirs(self.history.folder, exist_ok=True)
+        os.startfile(self.history.folder)
+
+    def _export_history(self):
+        if not self._hist_rows:
+            self.log("Lịch sử: không có dòng nào để xuất.", "WARN")
+            return
+        flt = self.hist_filter.get()
+        name = f"lich_su_{self.hist_day.get()}" + ("" if flt == "Tất cả" else "_" + flt.replace(" ", "")) + ".csv"
+        path = filedialog.asksaveasfilename(parent=self, title="Xuất lịch sử PCB", defaultextension=".csv",
+                                            initialfile=name, filetypes=[("CSV (Excel)", "*.csv")])
+        if not path:
+            return
+        try:
+            HistoryStore.export(path, list(reversed(self._hist_rows)))
+            self.log(f"Lịch sử: đã xuất {len(self._hist_rows)} dòng ra {path}.", "OK")
+        except HistoryError as e:
+            self.log(f"Lịch sử: {e}", "ERROR")
+
+    def _refresh_stats(self):
+        """Thẻ Thống kê hôm nay (tab Vận hành), đếm từ lịch sử."""
+        st = self.history.stats()
+        total = st["total"]
+        self.stat_total.configure(text=str(total))
+        pct = st["pass_pct"]
+        if pct is None:
+            self.stat_pct.configure(text="— %", text_color=DIM)
+        else:
+            self.stat_pct.configure(text=f"{pct:.1f} %", text_color=GREEN if pct >= 90 else AMBER if pct >= 70 else RED)
+        x = 0.0
+        for key, seg in self.stat_segs.items():
+            n = st["counts"][key]
+            self.stat_counts[key].configure(text=str(n))
+            if n:
+                seg.place(relx=x, rely=0, relwidth=n / total, relheight=1)
+                x += n / total
+            else:
+                seg.place_forget()
+        parts = []
+        if st["avg_cycle_s"]:
+            parts.append(f"Chu kỳ TB {st['avg_cycle_s']:.1f} s · ~{3600 / st['avg_cycle_s']:.0f} PCB/giờ")
+        if st["avg_pi_ms"]:
+            parts.append(f"Pi xử lý TB {st['avg_pi_ms']:.0f} ms")
+        self.stat_avg.configure(text=" · ".join(parts) or "Chưa có số liệu thời gian")
+        self.stats_card.right_label.configure(text=f"từ {st['first_time'][:5]}" if st["first_time"] else "chưa có PCB")
 
     # ============================================================
     # TAB CÀI ĐẶT

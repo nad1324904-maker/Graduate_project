@@ -21,3 +21,6 @@ CLAUDE.md
 
 # ---- So dem xep chong luc chay (moi may mot khac) ----
 UI/data/stack_state.json
+
+# ---- Lich su PCB luc chay (CSV theo ngay + anh) ----
+UI/data/history/
