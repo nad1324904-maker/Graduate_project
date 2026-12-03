@@ -7,7 +7,10 @@ Hiện trạng:
   - Robot: THẬT (kết nối STM32 ở tab Cài đặt → Kết nối thiết bị → Robot SCARA).
   - Raspberry Pi: THẬT (TCP, comm/pi_link.py; kết nối ở tab Cài đặt; MANUAL: Chụp ảnh / Kiểm tra PCB / Test chức năng).
   - Khay chứa (Stacking = xếp chồng): THẬT — số khay / chiều cao tầng / tối đa (core/stack_store.py), robot cộng Z theo đó.
-  - MANUAL "Robot phân loại": THẬT khi robot đã kết nối + HOME (chạy Chương trình 1/3/2), chưa kết nối thì giả lập.
+  - MANUAL "Robot phân loại": THẬT khi robot đã kết nối + HOME (chạy chương trình gán cho loại PCB), chưa kết nối
+    thì giả lập. "Robot về Home": HOME thật (tìm cảm biến, như nút HOME ở tab Robot).
+  - Quản lý chương trình robot (tab Cài đặt): THẬT — danh sách từ data/programs.json, gán chương trình cho
+    Đạt / Lỗi 1 / Lỗi 2 (lưu ở data/master_settings.json, dùng cho cả MANUAL và AUTO), Tải lại / Chạy thử / Xem step.
   - Lịch sử PCB + thẻ Thống kê hôm nay: THẬT — mỗi lần Pi trả kết quả là 1 dòng (core/history_store.py, CSV theo
     ngày ở data/history/, kèm ảnh); robot xếp xong thì cập nhật cột Robot.
   - PLC FX0N (v10): THẬT — AUTO / MANUAL / E-Stop / đèn / nút trên tủ / tiến trình chu kỳ (ui/master_plc.py,
@@ -21,7 +24,7 @@ import io
 import os
 import time
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 from datetime import datetime
 
 import customtkinter as ctk
@@ -31,9 +34,9 @@ from comm.errors import UartError
 from comm.pi_link import DEFAULT_HOST as PI_HOST, DEFAULT_PORT as PI_PORT, RESULTS as PI_RESULTS, PiClient
 from comm.uart_backend import list_available_ports
 from core.history_store import FUNCTION_OF, RESULT_OF, HistoryError, HistoryStore
-from core.paths import ROOT_DIR
+from core.paths import DATA_DIR, ROOT_DIR
 from core.program_executor import ExecState, ExecutorError
-from core.program_store import ProgramError
+from core.program_store import ProgramError, describe_step
 from core.stack_store import BINS, BIN_LABELS, StackError, StackStore
 from ui.master_plc import PlcMixin
 from ui.robot_panel import ScaraRobotPanel   # import cả ui/theme.py: màu mặc định widget dùng chung với tab Robot
@@ -57,7 +60,10 @@ PILL = {  # (nền, chữ) cho nhãn trạng thái dạng viên thuốc
 }
 LOG_COLOR = {"INFO": ACCENT, "OK": GREEN, "WARN": AMBER, "ERROR": RED, "TX": DIM, "RX": "#7c3aed"}
 PI_RESULT = {"PASS": ("ĐẠT", "green"), "FAIL1": ("LỖI 1", "amber"), "FAIL2": ("LỖI 2", "red")}   # kết quả Pi -> loại PCB
-SORT_PROGRAM = {"ĐẠT": "Chương trình 1", "LỖI 2": "Chương trình 2", "LỖI 1": "Chương trình 3"}  # loại PCB -> chương trình robot
+# loại PCB -> chương trình robot MẶC ĐỊNH; gán lại ở tab Cài đặt → Quản lý chương trình robot (master_settings.json)
+SORT_PROGRAM = {"ĐẠT": "Chương trình 1", "LỖI 2": "Chương trình 2", "LỖI 1": "Chương trình 3"}
+SORT_TYPES = (("ĐẠT", "PCB đạt", "green"), ("LỖI 1", "Lỗi 1 — ngoại quan", "amber"),
+              ("LỖI 2", "Lỗi 2 — chức năng", "red"))
 TYPE_AUTO = "Theo kết quả kiểm tra"        # MANUAL: dropdown Loại PCB — mục mặc định (theo kết quả Pi), còn lại là chọn tay
 BIN_KIND = {"DAT": "green", "LOI1": "amber", "LOI2": "red"}                                    # khay chứa -> màu
 
@@ -126,6 +132,12 @@ class MasterApp(PlcMixin, ctk.CTk):
         self.grid_rowconfigure(1, weight=1)
         # PLC FX0N (THẬT, ui/master_plc.py): kết nối, AUTO, MANUAL; cài đặt máy ở data/master_settings.json
         self._plc_init()
+        # Chương trình robot gán cho từng loại PCB (settings["sort_programs"]); thiếu / sai kiểu thì dùng mặc định
+        saved = self.settings.get("sort_programs")
+        saved = saved if isinstance(saved, dict) else {}
+        self.settings["sort_programs"] = {t: saved[t] if isinstance(saved.get(t), str) and saved[t] else SORT_PROGRAM[t]
+                                          for t in SORT_PROGRAM}
+        self._pm_selected = None   # chương trình đang chọn trong thẻ Quản lý chương trình robot
         # Raspberry Pi: kết nối THẬT (TCP, giao thức JSON có độ dài — comm/pi_link.py)
         self.pi = PiClient(log=lambda lvl, msg: self.log(f"Pi: {msg}", lvl))
         self.pi.set_state_callback(self._on_pi_state)
@@ -225,6 +237,8 @@ class MasterApp(PlcMixin, ctk.CTk):
         for k, b in self.tab_buttons.items():
             sel = k == key
             b.configure(fg_color=ACCENT_SOFT if sel else "transparent", text_color=ACCENT_TEXT if sel else TEXT)
+        if key == "settings":
+            self._pm_refresh()          # chương trình có thể vừa được tạo / sửa / xóa ở tab Robot
 
     def _tick_clock(self):
         self.clock.value.configure(text=datetime.now().strftime("%H:%M:%S"))
@@ -428,8 +442,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         r = self._pair(p)
         self._btn(r, "🤖  Robot phân loại", self._robot_sort, ACCENT, ACCENT_HOVER
                   ).grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        self._btn(r, "⌂  Robot về Home", lambda: self.log("Robot: về vị trí Home (demo)")
-                  ).grid(row=0, column=1, sticky="ew", padx=(3, 0))
+        self._btn(r, "⌂  Robot về Home", self._robot_home).grid(row=0, column=1, sticky="ew", padx=(3, 0))
         return p
 
     def _on_mode(self, mode):
@@ -585,7 +598,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         else:
             self.conclusion.configure(text=f"PCB {t}" + (" (chọn tay)" if manual else ""),
                                       text_color={"green": GREEN, "amber": AMBER, "red": RED}[kind])
-            self._set_pcb_row("robot", "SẴN SÀNG", "blue", f"sẽ chạy {SORT_PROGRAM[t]}")
+            self._set_pcb_row("robot", "SẴN SÀNG", "blue", f"sẽ chạy {self._sort_program(t)}")
 
     def _clear_manual_result(self):
         self._m_result = None
@@ -602,7 +615,7 @@ class MasterApp(PlcMixin, ctk.CTk):
             self.log("Chưa xác định được loại PCB (chưa Kiểm tra PCB / Test chức năng, hoặc chọn tay trong ô Loại PCB) "
                      "— robot KHÔNG chạy.", "WARN")
             return
-        prog = SORT_PROGRAM[t]
+        prog = self._sort_program(t)
         how = ", chọn tay" if self._m_choice != TYPE_AUTO else ""
         r = self.robot
         if not r._connected():                    # chưa kết nối STM32: giữ phản hồi giả lập như trước
@@ -625,16 +638,31 @@ class MasterApp(PlcMixin, ctk.CTk):
         if not ok:
             self.log(why, "WARN")
 
+    def _sort_program(self, t):
+        """Tên chương trình robot gán cho loại PCB t ("ĐẠT" / "LỖI 1" / "LỖI 2")."""
+        return self.settings["sort_programs"][t]
+
+    def _robot_home(self):
+        """MANUAL "Robot về Home" = HOME thật (Z → J1 → J2 → J3 tìm cảm biến), cùng các kiểm tra của nút HOME tab Robot."""
+        if self._auto_gen is not None:
+            self.log("Đang chạy AUTO — robot do chu trình AUTO điều khiển.", "WARN")
+            return
+        if self._sort_job:
+            self.log("Robot đang chạy chương trình phân loại — đợi xong rồi mới HOME.", "WARN")
+            return
+        self.robot._on_home_click()      # tự chặn: chưa kết nối / đang chạy chương trình / đang HOME / E-STOP
+
     def _start_sort(self, t, hid, manual=False, auto=False):
         """Chạy chương trình phân loại cho PCB loại t ("ĐẠT" / "LỖI 1" / "LỖI 2"). Trả (ok, lý do)."""
-        prog = SORT_PROGRAM[t]
+        prog = self._sort_program(t)
         r = self.robot
         if r.executor.state in (ExecState.RUNNING, ExecState.PAUSED) or self._sort_job:
             return False, "Robot đang chạy chương trình — đợi xong rồi bấm lại."
         if r.backend.is_homing() or r.backend.is_estop() or not r._home_ready():
             return False, "Robot chưa sẵn sàng: đang HOME / E-STOP / chưa HOME — xử lý ở tab Robot."
         if not r.program_store.exists(prog):
-            return False, f"Chưa có '{prog}' — tạo ở tab Robot → Lập trình (gán cho PCB {t})."
+            return False, (f"Chưa có '{prog}' (gán cho PCB {t}) — tạo ở tab Robot → Lập trình, hoặc gán chương "
+                           f"trình khác ở tab Cài đặt → Quản lý chương trình robot.")
         try:
             r.executor.start(prog)
         except (ExecutorError, ProgramError, UartError) as e:
@@ -879,6 +907,196 @@ class MasterApp(PlcMixin, ctk.CTk):
         d = self.stack.get(key)
         self.log(f"{BIN_LABELS[key]}: chiều cao 1 tầng {d['layer_mm']:g} mm, tối đa {d['max']} tầng "
                  f"(tầng trên cùng: Z tầng 1 + {d['layer_mm'] * (d['max'] - 1):g} mm).", "OK")
+
+    def _save_bin_settings(self):
+        """Nút 'Lưu cài đặt' của thẻ Khay chứa: lưu mọi ô đang nhập (giống nhấn Enter từng ô)."""
+        for key, (layer_entry, max_entry) in self.bin_entries.items():
+            self._apply_bin_setting(key, "layer", layer_entry)
+            self._apply_bin_setting(key, "max", max_entry)
+        self.log("Khay chứa: đã lưu cài đặt (data/stack_state.json).", "OK")
+
+    # ============================================================
+    # Quản lý chương trình robot (tab Cài đặt)
+    # ============================================================
+    def _pm_busy(self):
+        """Lý do không được đổi / tải lại / chạy chương trình lúc này (None = được)."""
+        if self._auto_gen is not None:
+            return "đang chạy AUTO — bấm STOP và chờ dừng hẳn"
+        if self._sort_job or self.robot.executor.state in (ExecState.RUNNING, ExecState.PAUSED):
+            return "robot đang chạy chương trình — đợi xong hoặc STOP"
+        return None
+
+    def _pm_refresh(self):
+        """Vẽ lại ô gán chương trình + danh sách chương trình theo program_store của tab Robot."""
+        store, points = self.robot.program_store, self.robot.point_store
+        names = store.list_names()
+        for t, m in self.pm_assign.items():
+            cur = self._sort_program(t)
+            m.configure(values=names or ["(chưa có)"], text_color=TEXT if cur in names else RED)
+            m.set(cur if cur in names else f"⚠ {cur}")
+        if self._pm_selected not in names:
+            self._pm_selected = names[0] if names else None
+
+        for w in self.pm_list.winfo_children():
+            w.destroy()
+        if not names:
+            ctk.CTkLabel(self.pm_list, text="Chưa có chương trình nào — tạo ở tab Robot → Lập trình.",
+                         font=(F, 11), text_color=DIM, wraplength=280).pack(pady=8)
+            return
+        for name in names:
+            steps = store.get(name)["steps"]
+            used = [label.split(" — ")[0].replace("PCB ", "") for t, label, _ in SORT_TYPES
+                    if self._sort_program(t) == name]
+            ok, missing = store.validate(name, points)
+            note = f"{len(steps)} step · " + (", ".join(used).lower() if used else "chưa gán")
+            if not steps:
+                note += " · ⚠ trống"
+            elif not ok:
+                note += f" · ⚠ thiếu {len(set(missing))} Point"
+            sel = name == self._pm_selected
+            row = ctk.CTkFrame(self.pm_list, fg_color=ACCENT_SOFT if sel else "transparent", corner_radius=8)
+            row.pack(fill="x", padx=2, pady=1)
+            a = ctk.CTkLabel(row, text=name, font=(FB, 12), text_color=ACCENT_TEXT if sel else TEXT)
+            a.pack(side="left", padx=8, pady=4)
+            b = ctk.CTkLabel(row, text=note, font=(F, 10), text_color=RED if (not steps or not ok) else DIM)
+            b.pack(side="right", padx=8)
+            for w in (row, a, b):
+                w.bind("<Button-1>", lambda _e, n=name: self._pm_select(n))
+                w.bind("<Double-1>", lambda _e, n=name: (self._pm_select(n), self._pm_show_steps()))
+
+    def _pm_select(self, name):
+        if name != self._pm_selected:
+            self._pm_selected = name
+            self._pm_refresh()
+
+    def _pm_assign(self, t, name):
+        """Chọn chương trình cho loại PCB t: lưu ngay vào master_settings.json."""
+        old = self._sort_program(t)
+        if name == "(chưa có)" or name == old:
+            self._pm_refresh()
+            return
+        busy = self._pm_busy()
+        if busy:
+            self.log(f"Không đổi chương trình phân loại: {busy}.", "WARN")
+            self._pm_refresh()
+            return
+        self.settings["sort_programs"][t] = name
+        self._save_settings()
+        self.log(f"Robot: PCB {t} → {name} (trước: {old}).", "OK")
+        self._pm_refresh()
+        self._refresh_type()          # thẻ PCB hiện tại: "sẽ chạy ..."
+
+    def _pm_open_folder(self):
+        try:
+            os.startfile(DATA_DIR)        # Windows Explorer
+        except (OSError, AttributeError) as e:
+            self.log(f"Không mở được thư mục {DATA_DIR}: {e}", "ERROR")
+
+    def _pm_reload(self):
+        """Đọc lại points.json + programs.json (vd sau khi lưu từ mô phỏng 3D) và vẽ lại tab Robot."""
+        busy = self._pm_busy()
+        if busy:
+            self.log(f"Không tải lại chương trình: {busy}.", "WARN")
+            return
+        r = self.robot
+        try:
+            r.point_store.reload()
+            r.program_store.reload()
+        except (OSError, ValueError) as e:
+            self.log(f"Không đọc được points.json / programs.json: {e}", "ERROR")
+            return
+        if r.selected_point and not r.point_store.exists(r.selected_point):
+            r.selected_point = None
+        if r.selected_program and r.program_store.exists(r.selected_program):
+            r._select_program(r.selected_program)        # nạp lại mô tả + Step
+        else:
+            r.selected_program = None
+            r.selected_step_index = None
+            r._refresh_program_list()
+            r._refresh_step_list()
+        r._refresh_point_list()
+        r._refresh_program_point_options()
+        r._refresh_progress_display()
+        self._pm_refresh()
+        self._refresh_type()
+        self.log(f"Đã tải lại: {len(r.program_store.list_names())} chương trình, "
+                 f"{len(r.point_store.list_names())} Point.", "OK")
+
+    def _pm_test_run(self):
+        """Chạy THẬT chương trình đang chọn (không gắn với PCB / lịch sử), có hộp xác nhận."""
+        name = self._pm_selected
+        if not name:
+            self.log("Chưa chọn chương trình để chạy thử.", "WARN")
+            return
+        busy = self._pm_busy()
+        if busy:
+            self.log(f"Không chạy thử: {busy}.", "WARN")
+            return
+        r = self.robot
+        if not r._connected():
+            self.log("Không chạy thử: robot chưa kết nối (tab Cài đặt → Kết nối thiết bị → Robot SCARA).", "WARN")
+            return
+        if r.backend.is_homing() or r.backend.is_estop() or not r._home_ready():
+            self.log("Không chạy thử: robot đang HOME / E-STOP / chưa HOME — xử lý ở tab Robot.", "WARN")
+            return
+        steps = r.program_store.get(name)["steps"]
+        msg = f"Robot sẽ chạy THẬT '{name}' ({len(steps)} step).\nKiểm tra không có người / vật cản trong vùng robot."
+        bins = r.program_store.stack_bins(name)
+        if bins:
+            msg += ("\n\nChương trình có Step xếp chồng vào " + ", ".join(BIN_LABELS[b] for b in bins)
+                    + ": số khay đếm sẽ tăng như khi xếp thật (sửa lại ở thẻ Khay chứa nếu cần).")
+        if not messagebox.askyesno("Chạy thử chương trình", msg + "\n\nChạy?", parent=self):
+            return
+        try:
+            r._select_program(name)              # tab Robot hiện đúng Step đang chạy
+            r._program_just_completed = False
+            r.executor.start(name)
+        except (ExecutorError, ProgramError, UartError) as e:
+            self.log(f"Robot: {e}", "ERROR")
+            return
+        self.log(f"Robot: chạy thử '{name}' — theo dõi / PAUSE / STOP ở tab Robot.", "OK")
+
+    def _pm_show_steps(self):
+        """Cửa sổ xem các Step của chương trình đang chọn (chỉ xem; sửa ở tab Robot → Lập trình)."""
+        name = self._pm_selected
+        if not name:
+            self.log("Chưa chọn chương trình để xem.", "WARN")
+            return
+        store, points = self.robot.program_store, self.robot.point_store
+        prog = store.get(name)
+        old = getattr(self, "_pm_win", None)
+        if old is not None and old.winfo_exists():
+            old.destroy()
+        win = self._pm_win = ctk.CTkToplevel(self, fg_color=BG)
+        win.title(f"Step — {name}")
+        win.geometry("560x520")
+        win.transient(self)
+        head = ctk.CTkFrame(win, fg_color="transparent")
+        head.pack(fill="x", padx=14, pady=(12, 6))
+        ctk.CTkLabel(head, text=name, font=(FB, 16), text_color=TEXT).pack(anchor="w")
+        used = [t for t, _, _ in SORT_TYPES if self._sort_program(t) == name]
+        sub = f"{len(prog['steps'])} step · " + (f"gán cho PCB {', '.join(used)}" if used else "chưa gán loại PCB nào")
+        if prog["description"]:
+            sub += f" · {prog['description']}"
+        ctk.CTkLabel(head, text=sub, font=(F, 11), text_color=DIM, wraplength=520, justify="left").pack(anchor="w")
+        lst = ctk.CTkScrollableFrame(win, fg_color=PANEL, corner_radius=10)
+        lst.pack(fill="both", expand=True, padx=14)
+        if not prog["steps"]:
+            ctk.CTkLabel(lst, text="Chương trình chưa có Step nào.", font=(F, 12), text_color=DIM).pack(pady=10)
+        for i, step in enumerate(prog["steps"]):
+            row = ctk.CTkFrame(lst, fg_color=INPUT if i % 2 else "transparent", corner_radius=6)
+            row.pack(fill="x", pady=1)
+            ctk.CTkLabel(row, text=f"{i + 1:>2}.", font=(FB, 12), text_color=DIM, width=30).pack(side="left", padx=(6, 0))
+            ctk.CTkLabel(row, text=describe_step(step), font=(F, 12), text_color=TEXT).pack(side="left", padx=6, pady=3)
+            if step["type"] == "MOVE":
+                if points.exists(step["point"]):
+                    p = points.get(step["point"])
+                    detail, color = f"J1 {p['J1']:.1f}° · J2 {p['J2']:.1f}° · J3 {p['J3']:.1f}° · Z {p['Z']:.1f} mm", DIM
+                else:
+                    detail, color = "⚠ Point không tồn tại", RED
+                ctk.CTkLabel(row, text=detail, font=(F, 10), text_color=color).pack(side="right", padx=8)
+        ctk.CTkButton(win, text="Đóng", height=32, corner_radius=8, font=(FB, 12), fg_color=BTN_SOFT,
+                      hover_color=BTN_SOFT_HOVER, text_color=TEXT, command=win.destroy).pack(pady=10)
 
     # ---------------- vẽ ----------------
     @staticmethod
@@ -1143,58 +1361,51 @@ class MasterApp(PlcMixin, ctk.CTk):
                      font=(F, 10), text_color=DISABLED, wraplength=320, justify="left").pack(anchor="w", pady=(6, 0))
 
         ctk.CTkButton(to.body, text="💾  Lưu cài đặt", height=38, corner_radius=10, font=(FB, 13), fg_color=ACCENT,
-                      hover_color=ACCENT_HOVER, command=lambda: self.log("Lưu cài đặt (demo)", "OK")
-                      ).pack(fill="x", side="bottom")
+                      hover_color=ACCENT_HOVER, command=self._save_bin_settings).pack(fill="x", side="bottom")
 
+        # ---- quản lý chương trình robot: THẬT — đọc data/programs.json, gán chương trình cho từng loại PCB ----
         pg = Card(v, "Quản lý chương trình robot", "📝")
         pg.grid(row=0, column=2, sticky="nsew", padx=(6, 0))
-        # thư mục chứa chương trình (dùng chung với GUI robot)
+        # thư mục dữ liệu robot (cố định = UI/data, dùng chung với tab Robot); 📁 mở bằng Explorer
         r = ctk.CTkFrame(pg.body, fg_color="transparent")
         r.pack(fill="x", pady=(0, 4))
         ctk.CTkLabel(r, text="Thư mục", font=(F, 12), text_color=TEXT).pack(side="left")
         ctk.CTkButton(r, text="📁", width=30, height=30, corner_radius=8, font=(F, 12), fg_color=BTN_SOFT,
-                      hover_color=BTN_SOFT_HOVER, command=lambda: self.log("Chọn thư mục (demo)")).pack(side="right")
-        e = ctk.CTkEntry(r, height=30, corner_radius=8, fg_color=INPUT, border_color=BORDER, text_color=TEXT, font=(F, 11))
-        e.insert(0, "UI/data")
+                      hover_color=BTN_SOFT_HOVER, command=self._pm_open_folder).pack(side="right")
+        e = ctk.CTkEntry(r, height=30, corner_radius=8, fg_color=INPUT, border_color=BORDER, text_color=DIM, font=(F, 11))
+        e.insert(0, os.path.relpath(DATA_DIR, os.path.dirname(ROOT_DIR)))
+        e.configure(state="disabled")
         e.pack(side="right", fill="x", expand=True, padx=(8, 4))
 
-        # chương trình gán cho từng kết quả phân loại
+        # chương trình gán cho từng kết quả phân loại (lưu ngay khi chọn)
         section(pg.body, "Gán chương trình theo kết quả")
-        names = ["Chương trình 1", "Chương trình 2", "Chương trình 3", "TEST"]
-        for res, kind, prog in (("PCB đạt", "green", "Chương trình 1"), ("Lỗi 1 — ngoại quan", "amber", "Chương trình 3"),
-                                ("Lỗi 2 — chức năng", "red", "Chương trình 2")):
+        self.pm_assign = {}
+        for t, res, kind in SORT_TYPES:
             r = ctk.CTkFrame(pg.body, fg_color="transparent")
             r.pack(fill="x", pady=3)
             pill(r, res, kind, width=140).pack(side="left")
-            m = ctk.CTkOptionMenu(r, values=names, width=150, height=30, corner_radius=8, fg_color=INPUT,
-                                  button_color=BTN_SOFT, button_hover_color=BTN_SOFT_HOVER, text_color=TEXT, font=(F, 12))
-            m.set(prog)
+            m = ctk.CTkOptionMenu(r, values=["(chưa có)"], width=150, height=30, corner_radius=8, fg_color=INPUT,
+                                  button_color=BTN_SOFT, button_hover_color=BTN_SOFT_HOVER, text_color=TEXT,
+                                  font=(F, 12), dynamic_resizing=False, command=lambda name, t=t: self._pm_assign(t, name))
             m.pack(side="right")
+            self.pm_assign[t] = m
 
-        # danh sách chương trình đang có
+        # danh sách chương trình đang có (bấm 1 dòng để chọn cho Chạy thử / Xem step)
         section(pg.body, "Chương trình có trong thư mục")
-        lst = ctk.CTkFrame(pg.body, fg_color=INPUT, corner_radius=10)
-        lst.pack(fill="x", pady=(4, 0))
-        for i, (name, steps, used) in enumerate((("Chương trình 1", 10, "đạt"), ("Chương trình 2", 10, "lỗi 2"),
-                                                 ("Chương trình 3", 10, "lỗi 1"), ("TEST", 4, ""))):
-            r = ctk.CTkFrame(lst, fg_color=ACCENT_SOFT if i == 0 else "transparent", corner_radius=8)
-            r.pack(fill="x", padx=4, pady=(4 if i == 0 else 0, 4 if i == 3 else 0))
-            ctk.CTkLabel(r, text=name, font=(FB, 12), text_color=ACCENT_TEXT if i == 0 else TEXT
-                         ).pack(side="left", padx=8, pady=4)
-            ctk.CTkLabel(r, text=f"{steps} step" + (f" · {used}" if used else " · chưa gán"), font=(F, 10),
-                         text_color=DIM).pack(side="right", padx=8)
+        self.pm_list = ctk.CTkScrollableFrame(pg.body, fg_color=INPUT, corner_radius=10, height=150)
+        self.pm_list.pack(fill="x", pady=(4, 0))
         btns = ctk.CTkFrame(pg.body, fg_color="transparent")
         btns.pack(fill="x", pady=(8, 0))
         btns.grid_columnconfigure((0, 1, 2), weight=1)
-        for k, (text, col, hov) in enumerate((("⟳ Tải lại", BTN_SOFT, BTN_SOFT_HOVER),
-                                               ("▶ Chạy thử", ACCENT, ACCENT_HOVER),
-                                               ("👁 Xem step", BTN_SOFT, BTN_SOFT_HOVER))):
+        for k, (text, col, hov, cmd) in enumerate((("⟳ Tải lại", BTN_SOFT, BTN_SOFT_HOVER, self._pm_reload),
+                                                    ("▶ Chạy thử", ACCENT, ACCENT_HOVER, self._pm_test_run),
+                                                    ("👁 Xem step", BTN_SOFT, BTN_SOFT_HOVER, self._pm_show_steps))):
             ctk.CTkButton(btns, text=text, height=32, corner_radius=8, font=(FB, 11), fg_color=col, hover_color=hov,
-                          command=lambda t=text: self.log(f"{t} (demo)")
-                          ).grid(row=0, column=k, sticky="ew", padx=(0 if k == 0 else 3, 0))
-        ctk.CTkLabel(pg.body, text="Soạn / sửa chương trình và Teach điểm làm trong giao diện điều khiển robot; "
-                                   "master chỉ đọc và chạy.", font=(F, 10), text_color=DISABLED, wraplength=320,
-                     justify="left").pack(anchor="w", pady=(8, 0))
+                          command=cmd).grid(row=0, column=k, sticky="ew", padx=(0 if k == 0 else 3, 0))
+        ctk.CTkLabel(pg.body, text="Soạn / sửa chương trình và Teach điểm ở tab Robot. Sửa file bằng mô phỏng 3D "
+                                   "thì bấm Tải lại. Chạy thử: robot chạy THẬT (cần Connect + HOME).",
+                     font=(F, 10), text_color=DISABLED, wraplength=320, justify="left").pack(anchor="w", pady=(8, 0))
+        self._pm_refresh()
         return v
 
     def _connect_all(self):

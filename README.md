@@ -309,8 +309,13 @@ python main.py --scale 0.85    # thu nhỏ giao diện (máy yếu / màn hình 
    - **Số khay hiện có**: tab **Vận hành** → thẻ Thống kê hôm nay → mục *Khay chứa*. Còn 1 chỗ thì hiện màu vàng (sắp đầy); đầy thì
      START bị chặn (báo rõ khay nào đầy). Thay khay chứa rỗng rồi bấm **Đã thay khay** (đếm về 0); nút **Sửa** để nhập tay số khay.
    - Nếu Z tầng đó vượt giới hạn Z max thì cũng không cho START; giảm số tầng tối đa hoặc chiều cao 1 tầng.
-   - Nút **🤖 Robot phân loại** (MANUAL) chạy thật **Chương trình 1 / 3 / 2** cho PCB Đạt / Lỗi 1 / Lỗi 2 khi robot đã kết
-     nối và HOME (chưa kết nối thì vẫn là giả lập).
+   - Nút **🤖 Robot phân loại** (MANUAL) và chu trình AUTO chạy thật chương trình gán cho PCB Đạt / Lỗi 1 / Lỗi 2
+     (mặc định **Chương trình 1 / 3 / 2**) khi robot đã kết nối và HOME (MANUAL chưa kết nối thì vẫn là giả lập).
+     Nút **⌂ Robot về Home** (MANUAL) = nút HOME ở tab Robot.
+   - Tab **Cài đặt** → thẻ **Quản lý chương trình robot**: danh sách chương trình trong `UI/data/programs.json` (số step,
+     gán cho loại nào, cảnh báo thiếu Point); **gán chương trình** cho từng loại PCB (lưu ở `UI/data/master_settings.json`);
+     **⟳ Tải lại** đọc lại `points.json` + `programs.json` (sau khi lưu từ mô phỏng 3D, không cần mở lại app);
+     **▶ Chạy thử** chạy thật chương trình đang chọn (có hộp xác nhận); **👁 Xem step** (hoặc nhấp đúp) xem các Step.
 5. **Chạy** (tab **Vận hành**, khung Chạy chương trình): gạt **Chế độ** sang **CHƯƠNG TRÌNH**, chọn Program và bấm
    **START**. Có thể PAUSE/RESUME bất kỳ lúc nào; nút **■ STOP** trên thanh tiêu đề dừng ngay ở mọi tab.
 6. **Khi có FAULT:**
@@ -347,8 +352,8 @@ Nhấp đúp file **`mo_phong_scara.html`** ở thư mục gốc để mở bằ
 - **💾 Lưu** ghi `points.json` + `programs.json` vào thư mục data, **cùng định dạng với GUI** nên dùng được ngay trên robot
   thật. Chưa mở thư mục data thì Lưu sẽ tải 2 file xuống để bạn chép vào. Có dấu "● Có thay đổi chưa lưu", và trang hỏi
   lại nếu đóng khi chưa lưu.
-  > ⚠ Giao diện điều khiển chỉ đọc các file này **lúc khởi động**. Lưu từ mô phỏng xong thì **tắt và mở lại** giao diện
-  > điều khiển. Đừng soạn Point / chương trình ở cả hai nơi cùng lúc, vì bên nào lưu sau sẽ ghi đè bên kia.
+  > ⚠ Giao diện điều khiển chỉ đọc các file này **lúc khởi động**. Lưu từ mô phỏng xong thì bấm **⟳ Tải lại** ở tab
+  > Cài đặt → Quản lý chương trình robot (hoặc tắt và mở lại app). Đừng soạn Point / chương trình ở cả hai nơi cùng lúc, vì bên nào lưu sau sẽ ghi đè bên kia.
 - **Chạy thử chương trình:** chọn Program rồi bấm **Chạy**, có thể Tạm dừng / Dừng và chọn tốc độ ×0.25 tới ×10.
   Step đang chạy được tô sáng. Thời gian mỗi chuyển động tính theo Vmax/Amax trong Settings nên gần với robot thật.
 - **Hiển thị:**

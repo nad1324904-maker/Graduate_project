@@ -87,6 +87,10 @@ class ProgramStore:
         else:
             self.programs = {}
 
+    def reload(self):
+        """Đọc lại programs.json (vd sau khi lưu từ mô phỏng 3D). File hỏng: báo lỗi, giữ dữ liệu cũ."""
+        self._load()
+
     def _save(self):
         os.makedirs(os.path.dirname(self.file_path), exist_ok=True)
         with open(self.file_path, "w", encoding="utf-8") as f:
