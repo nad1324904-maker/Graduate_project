@@ -1,0 +1,3 @@
+"""Code loi kiem tra PCB: can chinh (align), co/thieu (check_presence), chieu (check_orientation),
+tach bo/linh kien (locate_components), tao config (make_config). Import: from core.align import ...
+"""

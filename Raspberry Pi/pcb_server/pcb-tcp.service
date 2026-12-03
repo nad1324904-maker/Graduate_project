@@ -1,0 +1,14 @@
+[Unit]
+Description=PCB inspection TCP server (port 5000)
+After=network.target
+
+[Service]
+User=pi
+Group=video
+WorkingDirectory=/home/pi/PCB
+ExecStart=/usr/bin/python3 -B inspection_pipeline/tcp_server.py --camera /dev/video0 --port 5000 --config ffi/datasets/2026-11-29_co_hop/config_co_hop_DRAFT.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

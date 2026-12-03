@@ -1,0 +1,213 @@
+{
+  "image_size": [
+    1080,
+    1920
+  ],
+  "components": [
+    {
+      "name": "U1",
+      "type": "ic",
+      "roi": [
+        335,
+        910,
+        295,
+        155
+      ],
+      "notch_roi": [
+        343,
+        968,
+        37,
+        39
+      ],
+      "notch_side": "left",
+      "notch_source": "manual",
+      "notch_edge_fallback": true,
+      "notch_edge_min_score": 0.65,
+      "notch_edge_min_gap": 0.1,
+      "notch_edge_min_coverage": 0.65,
+      "orientation_marker": "notch_gradient"
+    },
+    {
+      "name": "U2",
+      "type": "ic",
+      "roi": [
+        430,
+        1110,
+        150,
+        155
+      ],
+      "notch_roi": [
+        490,
+        1122,
+        35,
+        26
+      ],
+      "notch_side": "top",
+      "notch_source": "manual",
+      "notch_shape_fallback": true,
+      "notch_min_score": 0.75,
+      "notch_reversed_max_score": 0.68,
+      "orientation_marker": "notch_gradient"
+    },
+    {
+      "name": "DS1",
+      "type": "led7",
+      "roi": [
+        420,
+        515,
+        215,
+        310
+      ]
+    },
+    {
+      "name": "R1",
+      "type": "resistor",
+      "roi": [
+        145,
+        570,
+        170,
+        65
+      ]
+    },
+    {
+      "name": "R2",
+      "type": "resistor",
+      "roi": [
+        145,
+        650,
+        170,
+        65
+      ]
+    },
+    {
+      "name": "R3",
+      "type": "resistor",
+      "roi": [
+        150,
+        780,
+        170,
+        65
+      ]
+    },
+    {
+      "name": "R4",
+      "type": "resistor",
+      "roi": [
+        710,
+        590,
+        170,
+        60
+      ]
+    },
+    {
+      "name": "R5",
+      "type": "resistor",
+      "roi": [
+        710,
+        670,
+        170,
+        60
+      ]
+    },
+    {
+      "name": "R6",
+      "type": "resistor",
+      "roi": [
+        710,
+        790,
+        170,
+        60
+      ]
+    },
+    {
+      "name": "R7",
+      "type": "resistor",
+      "roi": [
+        710,
+        910,
+        170,
+        60
+      ]
+    },
+    {
+      "name": "R8",
+      "type": "resistor",
+      "roi": [
+        155,
+        1140,
+        80,
+        180
+      ]
+    },
+    {
+      "name": "R9",
+      "type": "resistor",
+      "roi": [
+        760,
+        1140,
+        80,
+        190
+      ]
+    },
+    {
+      "name": "SW1",
+      "type": "button",
+      "roi": [
+        110,
+        920,
+        110,
+        130
+      ]
+    },
+    {
+      "name": "C1",
+      "type": "cap",
+      "roi": [
+        760,
+        1020,
+        150,
+        120
+      ]
+    },
+    {
+      "name": "RV1",
+      "type": "trimpot",
+      "roi": [
+        670,
+        1160,
+        110,
+        140
+      ]
+    },
+    {
+      "name": "J1",
+      "type": "terminal",
+      "roi": [
+        440,
+        1270,
+        190,
+        200
+      ]
+    }
+  ],
+  "reference": "ffi/raw.jpg",
+  "required_components": [
+    "U1",
+    "U2",
+    "DS1",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "SW1",
+    "C1",
+    "RV1",
+    "J1"
+  ],
+  "note": "Separate provisional full-board ROIs. Presence on USB images is not yet validated; unreliable legacy background is rejected by the workflow."
+}

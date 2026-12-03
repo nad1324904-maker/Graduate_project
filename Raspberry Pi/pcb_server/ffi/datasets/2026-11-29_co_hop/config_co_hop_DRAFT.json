@@ -1,0 +1,270 @@
+{
+ "image_size": [
+  1920,
+  1080
+ ],
+ "components": [
+  {
+   "name": "U1",
+   "type": "ic",
+   "roi": [
+    915,
+    457,
+    283,
+    160
+   ],
+   "notch_roi": [
+    937,
+    514,
+    37,
+    39
+   ],
+   "notch_side": "left",
+   "notch_source": "manual",
+   "notch_edge_min_score": 0.65,
+   "notch_edge_min_gap": 0.1,
+   "notch_edge_min_coverage": 0.65,
+   "orientation_marker": "notch_template",
+   "notch_min_score": 0.7,
+   "notch_min_gap": 0.1,
+   "notch_note": "30/11 toi: ha notch_min_gap 0.20 -> 0.10 (nguoi dung yeu cau); notch_min_score 0.80 -> 0.70 (U1 dung live thap nhat 0.81, U1 nguoc cao nhat 0.57). U1 dung live chenh 0.17-0.22 (s0 0.89-0.96); U1 nguoc s0 0.42-0.57 < notch_min_score 0.8, chenh <= -0.32."
+  },
+  {
+   "name": "U2",
+   "type": "ic",
+   "roi": [
+    1014,
+    652,
+    148,
+    161
+   ],
+   "notch_roi": [
+    1072,
+    667,
+    36,
+    30
+   ],
+   "notch_side": "top",
+   "notch_source": "manual",
+   "notch_reversed_max_score": 0.68,
+   "orientation_marker": "white_mark",
+   "white_mark_ok_shift": 0.25,
+   "white_mark_reversed_shift": 0.33,
+   "white_mark_note": "30/11 toi (bang tai lech, nguoi dung cho phep noi): U2 dung lech 0.00-0.15 (anh that), U2 nguoc 0.43-0.47. Cu 0.15/0.25.",
+   "notch_min_score": 0.8,
+   "notch_min_gap": 0.2
+  },
+  {
+   "name": "DS1",
+   "type": "led7",
+   "roi": [
+    998,
+    61,
+    214,
+    313
+   ]
+  },
+  {
+   "name": "R1",
+   "type": "resistor",
+   "roi": [
+    743,
+    127,
+    160,
+    75
+   ]
+  },
+  {
+   "name": "R2",
+   "type": "resistor",
+   "roi": [
+    728,
+    208,
+    160,
+    73
+   ]
+  },
+  {
+   "name": "R3",
+   "type": "resistor",
+   "roi": [
+    744,
+    320,
+    158,
+    70
+   ]
+  },
+  {
+   "name": "R4",
+   "type": "resistor",
+   "roi": [
+    1280,
+    131,
+    168,
+    73
+   ]
+  },
+  {
+   "name": "R5",
+   "type": "resistor",
+   "roi": [
+    1302,
+    220,
+    168,
+    69
+   ]
+  },
+  {
+   "name": "R6",
+   "type": "resistor",
+   "roi": [
+    1290,
+    337,
+    168,
+    66
+   ]
+  },
+  {
+   "name": "R7",
+   "type": "resistor",
+   "roi": [
+    1310,
+    462,
+    168,
+    64
+   ]
+  },
+  {
+   "name": "R8",
+   "type": "resistor",
+   "roi": [
+    743,
+    679,
+    79,
+    176
+   ]
+  },
+  {
+   "name": "R9",
+   "type": "resistor",
+   "roi": [
+    1342,
+    697,
+    90,
+    170
+   ]
+  },
+  {
+   "name": "SW1",
+   "type": "button",
+   "roi": [
+    704,
+    476,
+    105,
+    127
+   ]
+  },
+  {
+   "name": "C1",
+   "type": "cap",
+   "roi": [
+    1335,
+    571,
+    152,
+    126
+   ]
+  },
+  {
+   "name": "RV1",
+   "type": "trimpot",
+   "roi": [
+    1262,
+    702,
+    80,
+    145
+   ]
+  },
+  {
+   "name": "J1",
+   "type": "terminal",
+   "roi": [
+    1021,
+    806,
+    187,
+    213
+   ]
+  }
+ ],
+ "reference": "ffi/datasets/2026-11-29_co_hop/ref_01.jpg",
+ "required_components": [
+  "U1",
+  "U2",
+  "DS1",
+  "R1",
+  "R2",
+  "R3",
+  "R4",
+  "R5",
+  "R6",
+  "R7",
+  "R8",
+  "R9",
+  "SW1",
+  "C1",
+  "RV1",
+  "J1"
+ ],
+ "note": "NHAP profile co hop che (29/11/2026): anh goc ref_01 (bo dung 100%, U2 cham trang). ROI chuyen tu 6_01 bang homography + khop mau gradient tung ROI. U1 notch_template, U2 white_mark, nguong co/thieu 0.42/0.70. Chua phai config chinh thuc. 29/11: thu hep RV1/R9 de 2 ROI khong chong nhau (R9 nghieng vao vung chong bi bo -> bao thieu gia tren bo thu 2). 30/11 toi: ha edge_present_thr 0.70 -> 0.50 (nguoi dung dong y): tro co mat tren anh live thap nhat 0.585 (ffi/datasets/2026-11-30_live_visual), tro thieu that cao nhat 0.36 (14 anh thieu_*, b5_thieu_r).",
+ "capture_rotation": "180",
+ "board_segmentation": "dark_tray",
+ "presence_mode": "edge_density",
+ "align_scale_range": [0.8, 1.2],
+ "camera_controls": {
+  "auto_exposure": 1,
+  "exposure_time_absolute": 70000,
+  "power_line_frequency": 1,
+  "gain": 3,
+  "brightness": 10,
+  "contrast": 256,
+  "saturation": 400,
+  "gamma": 20,
+  "white_balance_temperature": 4500,
+  "sharpness": 125,
+  "backlight_compensation": 0
+ },
+ "edge_missing_thr": 0.42,
+ "edge_present_thr": 0.5,
+ "led_function": {
+  "roi": [
+   1037,
+   112,
+   147,
+   217
+  ],
+  "period": 0.68,
+  "tolerance": 0.5,
+  "note": "Vung 7 thanh DS1 trong he toa do ref_01. Hieu chuan 30/11/2026 tu ffi/datasets/2026-11-30_led/som_01/exp_1000 (TAP PHAT TRIEN, 1 bo, 4 s): tat = nen toi chung (2%), sang = 98% tung thanh; slant 0.15 (chu nghieng); phoi sang 1000 rieng cho LED (o 70000 LED loang trang); chu ky do duoc ~0.68 s/so. Can kiem chung tren video day du.",
+  "off_levels": [
+   11.0,
+   11.0,
+   11.0,
+   11.0,
+   11.0,
+   11.0,
+   11.0
+  ],
+  "on_levels": [
+   174.1,
+   158.3,
+   115.3,
+   235.3,
+   164.1,
+   211.1,
+   215.3
+  ],
+  "slant": 0.15,
+  "camera_controls": {
+   "exposure_time_absolute": 1000
+  }
+ }
+}

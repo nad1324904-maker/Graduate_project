@@ -60,12 +60,75 @@ python pi_tcp_test_ui.py
 
 ---
 
-## 3. Lưu ý về trình tự kiểm tra
+## 3. Kiểm tra 2 lần: `stage` (Pi đã hỗ trợ từ 03/12/2026)
 
-Lưu đồ hiện tại tách 2 bước: kiểm tra ngoại quan **trước**, rồi chỉ khi đạt mới hạ xi lanh 2 cấp nguồn để kiểm tra
-chức năng. Giao thức hiện có **một lệnh `inspect`** trả luôn FAIL1 hoặc FAIL2, nên app master đang làm như sau:
-**Test chức năng** = PLC hạ xi lanh 2 (cấp nguồn) → gửi `inspect`.
+| PC gửi | Khi nào | Pi trả lời |
+|---|---|---|
+| `{"id":3,"cmd":"inspect"}` | app cũ (không có `stage`) | như cũ: chạy kiểm tra ngoại quan, phản hồi **không** có trường `stage` |
+| `{"id":3,"cmd":"inspect","stage":"visual"}` | PCB **chưa** cấp nguồn | `"stage":"visual"`, `result` `PASS` \| `FAIL1` (+ `defect`, ảnh JPEG) |
+| `{"id":4,"cmd":"inspect","stage":"function"}` | đã hạ xi lanh 2 cấp nguồn | `"stage":"function"`, `result` `PASS` \| `FAIL2` (+ `defect`, `led_last_digit`, ảnh) |
 
-Nếu muốn đúng lưu đồ (không cấp nguồn cho PCB lỗi linh kiện), phía Pi thêm 1 trường vào lệnh, ví dụ
-`{"cmd":"inspect","stage":"visual"}` và `{"cmd":"inspect","stage":"function"}`. Phía PC chỉ phải sửa ở
-`UI/comm/pi_link.py` và hàm `_inspect` / `_func_test` trong `UI/ui/master_app.py`.
+- Bước `visual` không bao giờ trả `FAIL2`, bước `function` không bao giờ trả `FAIL1`.
+- `led_last_digit`: số cuối cùng LED hiển thị rõ (0–9), `null` nếu chưa đọc được số nào.
+- **PASS** (bước function): thấy LED đếm đủ **1 vòng 10 số**, bắt đầu từ số bất kỳ (không cần từ 0).
+- **FAIL2**:
+  - LED đếm sai thứ tự, hoặc đứng ở một số quá lâu.
+  - LED hiển thị hình không phải số, ví dụ "giống số 8 nhưng thiếu thanh f".
+  - LED **tắt hẳn** suốt thời gian chờ: `defect` "LED không sáng (đã cấp nguồn nhưng không thanh nào sáng)".
+- **Không chắc chắn** (Pi không nhìn rõ): trả `{"status":"error","message":...}` và **không** phân loại PCB. Các trường hợp:
+  - khay trống, hoặc căn ảnh thất bại;
+  - ảnh mờ hoặc chập chờn;
+  - camera lỗi.
+- Bước `function` dùng lại phép căn ảnh của lần `visual` gần nhất, trong vòng 5 phút. Lúc cấp nguồn, đầu kim che mép bo
+  nên Pi không tự căn lại. Vì vậy **phải chạy `visual` trước `function` trên cùng PCB**, và giữa hai bước PCB không
+  được xê dịch.
+
+Thời gian đo trên Pi thật (30/11–03/12/2026):
+
+| Bước | Thời gian |
+|---|---|
+| `visual` | 2,5–5,6 s |
+| `function` PASS | 8,4–10,6 s (mỗi số khoảng 0,68 s) |
+| `function` FAIL2 (hình sai) | 3,7–4,5 s |
+| `function` FAIL2 (đứng yên / LED tắt) | khoảng 4–6 s |
+| `function` lâu nhất | khoảng 15 s (giới hạn quan sát 14 s), dưới mức chờ 20 s của app |
+
+---
+
+## 4. Code server trên Pi: `pcb_server/`
+
+Bản sao code đang chạy trên Pi (`/home/pi/PCB`) lúc commit. Code gốc nằm trong repo riêng của người phụ trách xử lý ảnh.
+Repo đó có thêm dữ liệu ảnh, test và nhật ký.
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `inspection_pipeline/tcp_server.py` | server TCP cổng 5000 (giao thức ở mục 2–3) |
+| `inspection_pipeline/run.py`, `engine.py`, `camera.py` | quy trình kiểm tra ngoại quan, điều khiển camera USB |
+| `inspection_pipeline/function_test.py`, `led_counter/` | bước `function`: đọc LED 7 đoạn, quyết định PASS / FAIL2 |
+| `core/` | căn ảnh, kiểm tra có/thiếu linh kiện, kiểm tra chiều IC |
+| `ffi/datasets/2026-11-29_co_hop/` | profile hiện hành (`config_co_hop_DRAFT.json`, ảnh gốc `ref_01.jpg`) cho hộp che có đèn |
+| `pcb-tcp.service` | dịch vụ systemd tự chạy server khi Pi khởi động |
+
+Cài và chạy trên Pi (Raspberry Pi OS, camera USB `/dev/video0`):
+
+```bash
+sudo apt install python3-opencv python3-numpy v4l-utils     # hoặc: pip install -r requirements.txt
+cp -r pcb_server /home/pi/PCB
+cd /home/pi/PCB
+python3 -B inspection_pipeline/tcp_server.py --camera /dev/video0 --port 5000         --config ffi/datasets/2026-11-29_co_hop/config_co_hop_DRAFT.json
+```
+
+Chạy như dịch vụ:
+
+```bash
+sudo cp pcb-tcp.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pcb-tcp
+sudo systemctl restart pcb-tcp          # sau mỗi lần sửa code / config
+```
+
+- Mỗi lần kiểm tra, Pi lưu `result.json` và ảnh vào thư mục `run_id` (trường `run_id` trong phản hồi) để tra lại.
+- Khi server đang chạy thì camera bị giữ. Muốn chạy công cụ khác dùng camera, phải dừng dịch vụ trước:
+  `sudo systemctl stop pcb-tcp`.
+- Không sửa ngưỡng trong `config_co_hop_DRAFT.json` khi chưa thử lại bằng ảnh thật. Mỗi ngưỡng đã được chỉnh theo ảnh
+  thật, ghi trong các trường `*_note`.
