@@ -1,15 +1,18 @@
-"""control.py — Khung CHẠY CHƯƠNG TRÌNH (chế độ, START/PAUSE/RESET, Step đang chạy), STOP, HOME/GRIP,
+"""control.py — Khung CHẠY CHƯƠNG TRÌNH (chế độ, START/PAUSE, Step đang chạy), STOP / E-STOP / RESET (header), HOME/GRIP,
 callback của ProgramExecutor, bật/tắt nút theo trạng thái."""
+
+from tkinter import messagebox
 
 import customtkinter as ctk
 
 from comm.backend_base import RobotStatus
 from comm.errors import UartError
+from core import robot_config
 from core.program_store import describe_step
 from core.program_executor import ExecState, ExecutorError
 from ui.robot_tab.jog import MODE_LABELS
 from ui.theme import (
-    COL_AMBER, COL_AMBER_HOVER, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_GRAY_BTN, COL_GRAY_BTN_HOVER, COL_GREEN,
+    AXES, UNITS, COL_AMBER, COL_AMBER_HOVER, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_GRAY_BTN, COL_GRAY_BTN_HOVER, COL_GREEN,
     COL_GREEN_HOVER, COL_INPUT, COL_TEXT, COL_TEXT_DIM, SEGMENTED_STYLE
 )
 from ui.widgets import Card, StepTableRow
@@ -55,7 +58,7 @@ class ControlMixin:
 
         buttons = ctk.CTkFrame(body, fg_color="transparent")
         buttons.pack(fill="x", pady=(8, 8))
-        buttons.grid_columnconfigure((0, 1, 2), weight=1, uniform="run")
+        buttons.grid_columnconfigure((0, 1), weight=1, uniform="run")   # RESET nằm trên header, cạnh STOP / E-STOP
         self.start_btn = ctk.CTkButton(buttons, text="START", height=42, corner_radius=10, fg_color=COL_GREEN,
                                        hover_color=COL_GREEN_HOVER, font=("Segoe UI Semibold", 13),
                                        command=self._on_start)
@@ -63,11 +66,7 @@ class ControlMixin:
         self.pause_btn = ctk.CTkButton(buttons, text="PAUSE", height=42, corner_radius=10, fg_color=COL_AMBER,
                                        hover_color=COL_AMBER_HOVER, font=("Segoe UI Semibold", 13),
                                        command=self._on_pause)
-        self.pause_btn.grid(row=0, column=1, sticky="ew", padx=3)
-        self.reset_btn = ctk.CTkButton(buttons, text="RESET", height=42, corner_radius=10, fg_color=COL_GRAY_BTN,
-                                       hover_color=COL_GRAY_BTN_HOVER, font=("Segoe UI Semibold", 13),
-                                       command=self._on_reset)
-        self.reset_btn.grid(row=0, column=2, sticky="ew", padx=(3, 0))
+        self.pause_btn.grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
         # Danh sách Step (chỉ xem): tô sáng Step đang chạy. Sửa chương trình ở tab Lập trình.
         ctk.CTkLabel(body, text="Các Step (sửa ở tab Lập trình)", font=("Segoe UI Semibold", 10),
@@ -268,7 +267,7 @@ class ControlMixin:
         if not connected:
             hint = "⚠ Chưa kết nối STM32 — vào tab Cài đặt → Kết nối thiết bị → Robot SCARA → Connect."
         elif estop:
-            hint = "⛔ E-STOP — mọi chuyển động bị khóa. Bấm RESET (khung Chạy chương trình) rồi HOME lại."
+            hint = "⛔ E-STOP — mọi chuyển động bị khóa. Bấm RESET (trên thanh đầu, cạnh STOP) rồi HOME lại."
         elif self.backend.is_homing():
             hint = "⚠ Đang HOME (tìm cảm biến) — đợi xong hoặc bấm STOP."
         elif not self._home_ready():

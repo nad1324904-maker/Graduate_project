@@ -1,5 +1,5 @@
 """robot_panel.py — ScaraRobotPanel: toàn bộ giao diện điều khiển robot SCARA, nhúng trong tab Robot của app master
-(ui/master_app.py). Gồm header (tab + STOP + E-STOP), các tab, vòng lặp _tick; log ghi vào Log của master.
+(ui/master_app.py). Gồm header (tab + E-STOP + STOP + RESET), các tab, vòng lặp _tick; log ghi vào Log của master.
 
 Tab:  Vận hành (JOG · Monitor · Chạy chương trình) | Lập trình (Points · Program Editor) | Giám sát | Settings.
 Chức năng từng khu vực nằm trong các mixin ở ui/robot_tab/, ui/visual_tab/, ui/settings_tab/."""
@@ -17,7 +17,7 @@ from core.program_store import ProgramStore
 from core.program_executor import ProgramExecutor
 from core.stack_store import BIN_LABELS, StackStore
 from ui.theme import (
-    COL_ACCENT, COL_ACCENT_HOVER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_GREEN, COL_HEADER, COL_INPUT,
+    COL_ACCENT, COL_ACCENT_HOVER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_GRAY_BTN, COL_GRAY_BTN_HOVER, COL_GREEN, COL_HEADER, COL_INPUT,
     COL_ON_ACCENT, COL_PANEL, COL_PANEL_BORDER, COL_RED, COL_RED_HOVER, COL_TEXT, COL_TEXT_DIM, LOG_TAG_COLOR
 )
 from ui.widgets import HeaderBadge
@@ -151,12 +151,18 @@ class ScaraRobotPanel(ConnectionMixin, SettingsMixin, VisualMixin, JogMixin, Mon
 
         self._build_header_tabbar(badges)
 
+        # RESET (luôn bấm được): xóa E-STOP / FAULT + đặt lại encoder (ZERO), có hộp xác nhận — xem ControlMixin._on_reset
+        self.reset_btn = ctk.CTkButton(
+            badges, text="RESET", width=104, height=40, corner_radius=10,
+            font=("Segoe UI Semibold", 14), fg_color=COL_GRAY_BTN, hover_color=COL_GRAY_BTN_HOVER,
+            command=self._on_reset)
+        self.reset_btn.pack(side="right", padx=(24, 0))
         # STOP luôn nhìn thấy ở mọi tab (trước đây nằm trong khung CONTROL, phải cuộn xuống mới thấy)
         self.header_stop_btn = ctk.CTkButton(
             badges, text="■  STOP", width=112, height=40, corner_radius=10,
             font=("Segoe UI Semibold", 14), fg_color=COL_RED, hover_color=COL_RED_HOVER,
             state="disabled", command=self._on_stop)
-        self.header_stop_btn.pack(side="right", padx=(24, 0))
+        self.header_stop_btn.pack(side="right", padx=(8, 0))
         # E-STOP (mềm): báo cho STM32 khóa chuyển động — giống lệnh master gửi khi PLC báo E-Stop. Gỡ bằng RESET rồi HOME.
         self.header_estop_btn = ctk.CTkButton(
             badges, text="⛔ E-STOP", width=104, height=40, corner_radius=10,
