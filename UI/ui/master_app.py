@@ -1,7 +1,7 @@
 """
 master_app.py — App MASTER (PC) của hệ thống kiểm tra & phân loại PCB: app DUY NHẤT của đồ án (chạy: python main.py).
 
-Tab:  Vận hành (AUTO / MANUAL, sơ đồ dây chuyền, PCB hiện tại, thống kê) | Robot (nguyên giao diện điều khiển robot,
+Tab:  Vận hành (AUTO / MANUAL, PCB hiện tại, thống kê) | Robot (nguyên giao diện điều khiển robot,
       ui/robot_panel.py) | Lịch sử | Cài đặt.
 Hiện trạng:
   - Robot: THẬT (kết nối STM32 ở tab Cài đặt → Kết nối thiết bị → Robot SCARA).
@@ -14,7 +14,6 @@ Một app duy nhất mở cổng COM của STM32 → phần tự động của m
 """
 
 import io
-import math
 import os
 import time
 import tkinter as tk
@@ -26,7 +25,6 @@ from PIL import Image, ImageTk
 from comm.errors import UartError
 from comm.pi_link import DEFAULT_HOST as PI_HOST, DEFAULT_PORT as PI_PORT, RESULTS as PI_RESULTS, PiClient
 from comm.uart_backend import list_available_ports
-from core import robot_config
 from core.paths import ROOT_DIR
 from core.program_executor import ExecState, ExecutorError
 from core.program_store import ProgramError
@@ -239,18 +237,8 @@ class MasterApp(ctk.CTk):
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
         self._build_control_card(left).pack(fill="both", expand=True)
 
-        # ---- cột giữa: sơ đồ dây chuyền + PCB hiện tại ----
-        mid = ctk.CTkFrame(v, fg_color="transparent")
-        mid.grid(row=0, column=1, sticky="nsew")
-        mid.grid_rowconfigure(0, weight=1)
-        mid.grid_rowconfigure(1, weight=0)
-        mid.grid_columnconfigure(0, weight=1)
-        line = Card(mid, "Sơ đồ dây chuyền", "🛤", right_text="cập nhật theo cảm biến PLC")
-        line.grid(row=0, column=0, sticky="nsew")
-        self.line_canvas = tk.Canvas(line.body, bg=CANVAS, highlightthickness=0, height=200)
-        self.line_canvas.pack(fill="both", expand=True)
-        self.line_canvas.bind("<Configure>", lambda e: self._draw_line())
-        self._build_current_pcb_card(mid).grid(row=1, column=0, sticky="ew", pady=(12, 0))
+        # ---- cột giữa: PCB hiện tại (ảnh camera to) ----
+        self._build_current_pcb_card(v).grid(row=0, column=1, sticky="nsew")
 
         # ---- cột phải: thống kê + tiến trình ----
         right = ctk.CTkFrame(v, fg_color="transparent", width=300)
@@ -420,7 +408,6 @@ class MasterApp(ctk.CTk):
             self.cyl_state[name].configure(text="● đã hạ" if down else "● đã thu",
                                            text_color=ACCENT if down else DIM)
             self.cyl_down[name] = down
-            self._draw_line()
             self.log(f"{name}: PLC báo đã {'hạ' if down else 'thu'} xong (hết timer hành trình).", "OK")
             if on_done:
                 on_done()
@@ -592,33 +579,38 @@ class MasterApp(ctk.CTk):
             self._set_pcb_row("robot", "DỪNG", "red", why[:70])
 
     def _build_current_pcb_card(self, parent):
+        """Ảnh camera ở trên (giãn theo thẻ), bên dưới là 3 trạng thái (Pi / ảnh / robot) xếp 1 hàng + Kết luận."""
         c = Card(parent, "PCB hiện tại", "🔍")
         b = c.body
-        b.grid_columnconfigure(0, weight=0)
-        b.grid_columnconfigure(1, weight=1)
-        self.cam_canvas = tk.Canvas(b, bg="#e2e8f0", highlightthickness=0, width=260, height=170)
-        self.cam_canvas.grid(row=0, column=0, sticky="nsw", padx=(0, 14))
+        b.grid_columnconfigure(0, weight=1)
+        b.grid_rowconfigure(0, weight=1)
+        self.cam_canvas = tk.Canvas(b, bg="#e2e8f0", highlightthickness=0, height=240)
+        self.cam_canvas.grid(row=0, column=0, sticky="nsew")
         self.cam_canvas.bind("<Configure>", lambda e: self._draw_camera())
         self._cam_jpeg = None                     # ảnh JPEG gần nhất Pi gửi về
         self._cam_photo = None                    # giữ tham chiếu để Tk không xóa ảnh
 
         info = ctk.CTkFrame(b, fg_color="transparent")
-        info.grid(row=0, column=1, sticky="nsew")
-        info.grid_columnconfigure(1, weight=1)
+        info.grid(row=1, column=0, sticky="ew", pady=(12, 0))
         self.pcb_rows = {}
         rows = (("pi", "Kiểm tra (Raspberry Pi)", "CHƯA CÓ", "gray", "chưa có kết quả inspect"),
                 ("img", "Ảnh camera", "CHƯA CÓ", "gray", "bấm Chụp ảnh hoặc kiểm tra PCB"),
                 ("robot", "Robot phân loại", "CHỜ", "gray", "sẽ chạy chương trình theo kết quả"))
         for i, (key, name, val, kind, note) in enumerate(rows):
-            ctk.CTkLabel(info, text=name, font=(F, 12), text_color=DIM, anchor="w"
-                         ).grid(row=i * 2, column=0, sticky="w", pady=(4 if i else 0, 0))
-            p = pill(info, val, kind, width=96)
-            p.grid(row=i * 2, column=1, sticky="e", pady=(4 if i else 0, 0))
-            n = ctk.CTkLabel(info, text=note, font=(F, 10), text_color=DISABLED, anchor="w")
-            n.grid(row=i * 2 + 1, column=0, columnspan=2, sticky="w")
+            info.grid_columnconfigure(i, weight=1, uniform="pcb")
+            cell = ctk.CTkFrame(info, fg_color="transparent")
+            cell.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 6, 0 if i == 2 else 6))
+            top = ctk.CTkFrame(cell, fg_color="transparent")
+            top.pack(fill="x")
+            ctk.CTkLabel(top, text=name, font=(F, 12), text_color=DIM, anchor="w").pack(side="left")
+            p = pill(top, val, kind, width=96)
+            p.pack(side="right")
+            n = ctk.CTkLabel(cell, text=note, font=(F, 10), text_color=DISABLED, anchor="w", justify="left",
+                             wraplength=220)
+            n.pack(fill="x", pady=(2, 0))
             self.pcb_rows[key] = (p, n)
-        res = ctk.CTkFrame(info, fg_color=INPUT, corner_radius=10)
-        res.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        res = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=10)
+        res.grid(row=2, column=0, sticky="ew", pady=(10, 0))
         ctk.CTkLabel(res, text="Kết luận", font=(F, 12), text_color=DIM).pack(side="left", padx=12, pady=8)
         self.conclusion = ctk.CTkLabel(res, text="— chưa kiểm tra —", font=(FB, 14), text_color=DIM)
         self.conclusion.pack(side="right", padx=12)
@@ -802,143 +794,6 @@ class MasterApp(ctk.CTk):
         return c
 
     # ---------------- vẽ ----------------
-    # Bố trí dây chuyền NHÌN TỪ TRÊN XUỐNG — cùng tọa độ với mo_phong_he_thong.html (mm; X dọc băng tải, gốc = đầu băng
-    # tải phía cấp phôi; Y vuông góc băng tải, robot + hộp chứa ở phía -Y)
-    LINE_LAYOUT = {
-        "belt_len": 1000, "belt_w": 150, "feed_x": -60, "station": 302, "stop_face": 340,
-        "cb": {"CB1": 336, "CB2": 678}, "pick": (640, 0), "tray": 76,
-        "robot": (390, -260, 5),                          # đế robot (tâm vít me Z) x, y, góc xoay trục X robot (độ)
-        "bins": (("Đạt", 800, -150, GREEN, GREEN_SOFT), ("Lỗi 1", 800, -260, AMBER, AMBER_SOFT),
-                 ("Lỗi 2", 800, -370, RED, RED_SOFT)),
-        "bin_size": 110,
-    }
-
-    def _draw_line(self):
-        """Sơ đồ dây chuyền (dữ liệu mẫu) nhìn từ trên xuống, theo bản 3D của nhóm / mô phỏng: cấp PCB → băng tải →
-        trạm kiểm tra (CB1, camera, xi lanh 1 + 2) → CB2 (chỗ gắp); robot SCARA bên hông băng tải; 3 hộp chứa xếp 1 hàng
-        vuông góc băng tải. Xi lanh lấy trạng thái từ self.cyl_down (đổi được ở chế độ MANUAL)."""
-        cv = self.line_canvas
-        cv.delete("all")
-        w, h = cv.winfo_width(), cv.winfo_height()
-        if w < 200 or h < 120:
-            return
-        L = self.LINE_LAYOUT
-        x_min, x_max, y_min, y_max = -135, 1010, -440, 190          # khung thế giới cần vẽ (mm)
-        k = min((w - 16) / (x_max - x_min), (h - 12) / (y_max - y_min))
-        ox = (w - (x_max - x_min) * k) / 2 - x_min * k
-        oy = (h - (y_max - y_min) * k) / 2 + y_max * k
-
-        def P(x, y):                                                # mm -> pixel (Y thế giới hướng lên trên màn hình)
-            return ox + x * k, oy - y * k
-
-        def rect(x0, y0, x1, y1, **kw):
-            (a, b), (c, d) = P(x0, y0), P(x1, y1)
-            return cv.create_rectangle(a, b, c, d, **kw)
-
-        def text(x, y, s, **kw):
-            return cv.create_text(*P(x, y), text=s, **kw)
-
-        hw, bl = L["belt_w"] / 2, L["belt_len"]
-        # ---- băng tải (2 con lăn ở 2 đầu, vạch chéo = mặt băng) ----
-        rect(0, -hw, bl, hw, fill="#cbd5e1", outline="#94a3b8")
-        for xx in range(20, bl, 40):
-            cv.create_line(*P(xx, hw - 6), *P(xx - 14, -hw + 6), fill="#b6c2d2")
-        for xx in (0, bl):
-            rect(xx - 10, -hw - 4, xx + 10, hw + 4, fill="#94a3b8", outline="#64748b")
-        text(840, 0, "Băng tải · DỪNG", fill=AMBER_TEXT, font=(FB, 10))
-
-        # ---- cấp phôi: hộp chứa phôi (nhìn từ trên thấy PCB trên cùng) + động cơ bước tay quay ----
-        fx = L["feed_x"]
-        rect(fx - 46, -46, fx + 46, 46, fill="#334155", outline="#0f172a", width=2)
-        rect(fx - 35, -35, fx + 35, 35, fill="#4ade80", outline="#15803d")
-        cv.create_line(*P(fx - 75, 0), *P(fx - 46, 0), fill="#64748b", width=3)
-        cv.create_oval(*P(fx - 100, 18), *P(fx - 64, -18), fill="#e2e8f0", outline="#64748b", width=1.5)
-        text(fx, 84, "Cấp PCB · 23 tấm", fill=DIM, font=(F, 10))
-
-        # ---- PCB đang chạy tới CB1 + PCB đang kiểm tra ở trạm (domino + LED 7 đoạn) ----
-        t2 = L["tray"] / 2
-        px, st = 150, L["station"]
-        rect(px - t2, -t2, px + t2, t2, fill="#4ade80", outline="#15803d", width=2)
-        rect(st - t2, -t2, st + t2, t2, fill="#fde68a", outline=AMBER, width=2)
-        rect(st - t2 + 4, -14, st - t2 + 18, 14, fill="#1e293b", outline="")              # domino (cấp nguồn)
-        rect(st + 6, -12, st + 26, 12, fill="#1e293b", outline="")                         # LED 7 đoạn
-        text(st + 16, 0, "7", fill="#f87171", font=("Consolas", 9, "bold"))
-        text(L["stop_face"] - 16, -hw - 18, "#0128 đang test chức năng", anchor="e", fill=AMBER_TEXT, font=(F, 9))
-
-        # ---- trạm kiểm tra: xi lanh 1 (thanh chặn ngang băng tải), xi lanh 2 (2 đầu kim trên domino), camera ----
-        xl1, xl2 = self.cyl_down["Xi lanh 1"], self.cyl_down["Xi lanh 2"]
-        sf = L["stop_face"]
-        if xl1:                                                       # thanh chặn hạ: chắn ngang băng tải
-            rect(sf, -hw + 2, sf + 8, hw - 2, fill="#a16207", outline="#713f12")
-        rect(sf - 6, -hw - 30, sf + 14, -hw - 6, fill=ACCENT_SOFT if xl1 else BTN_SOFT,
-             outline=ACCENT if xl1 else "#94a3b8", width=2)                                # thân xi lanh 1 (phía -Y)
-        dx2 = st - t2 + 11
-        rect(dx2 - 9, -9, dx2 + 9, 9, fill=ACCENT_SOFT if xl2 else "", outline=ACCENT if xl2 else "#94a3b8",
-             width=2, dash=() if xl2 else (2, 2))                                          # đầu xi lanh 2 trên domino
-        if xl2:
-            text(dx2, 0, "⚡", fill=AMBER, font=(F, 9))
-        cv.create_oval(*P(st - 22, 22), *P(st + 22, -22), outline=ACCENT, dash=(3, 3))   # vùng camera nhìn
-        lab_y1, lab_y2 = 168, 128
-        text(st, lab_y1, "📷 Camera", fill=ACCENT_TEXT, font=(FB, 10))
-        cv.create_line(*P(st, lab_y1 - 12), *P(st, 22), fill=ACCENT, dash=(3, 3))
-        text(dx2 - 26, lab_y2, f"XL2 · cấp nguồn  {'HẠ ▼' if xl2 else 'THU ▲'}", anchor="e",
-             fill=ACCENT_TEXT if xl2 else DIM, font=(FB, 9))
-        cv.create_line(*P(dx2 - 24, lab_y2), *P(dx2, 9), fill="#94a3b8")
-        text(sf + 34, lab_y2, f"XL1 · chặn PCB  {'HẠ ▼' if xl1 else 'THU ▲'}", anchor="w",
-             fill=ACCENT_TEXT if xl1 else DIM, font=(FB, 9))
-        cv.create_line(*P(sf + 32, lab_y2), *P(sf + 4, hw - 2), fill="#94a3b8")
-
-        # ---- cảm biến CB1 (sát thanh chặn), CB2 (chỗ gắp) gắn trên thanh dẫn phía +Y; sáng = đang thấy PCB ----
-        for name, sx, on in (("CB1", L["cb"]["CB1"], True), ("CB2", L["cb"]["CB2"], False)):
-            if on:
-                cv.create_line(*P(sx, hw), *P(sx, -hw), fill=GREEN, dash=(2, 3))         # tia quét
-            rect(sx - 9, hw + 4, sx + 9, hw + 22, fill=GREEN if on else "#e2e8f0",
-                 outline=GREEN_HOVER if on else "#94a3b8", width=1.5)
-            text(sx + 14, hw + 13, name, anchor="w", fill=TEXT if on else DIM, font=(FB, 10))
-
-        # ---- robot SCARA bên hông băng tải: đế (vít me Z) → h1 → khâu 1 → khâu 2, đang chờ cạnh chỗ gắp ----
-        rx, ry, phi = L["robot"]
-        kin = self._line_kinematics()
-        a = math.radians(phi)
-        jx, jy = rx + kin["h1"] * math.cos(a), ry + kin["h1"] * math.sin(a)                # trục J1
-        tx, ty = L["pick"][0], L["pick"][1] - 30
-        l1, l2 = kin["l1"], kin["l2"]
-        d = max(abs(l1 - l2) + 1, min(math.hypot(tx - jx, ty - jy), l1 + l2 - 1))
-        base = math.atan2(ty - jy, tx - jx)
-        c = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
-        ang1 = base + math.acos(c)                                                       # khuỷu lệch về phía cấp phôi
-        ex, ey = jx + l1 * math.cos(ang1), jy + l1 * math.sin(ang1)
-        ang2 = math.atan2(ty - ey, tx - ex)
-        tcp = ex + l2 * math.cos(ang2), ey + l2 * math.sin(ang2)
-        cv.create_oval(*P(rx - 42, ry + 42), *P(rx + 42, ry - 42), fill="#e2e8f0", outline="#64748b", width=2)
-        cv.create_line(*P(rx, ry), *P(jx, jy), fill="#64748b", width=max(4, int(36 * k)), capstyle="round")
-        cv.create_line(*P(jx, jy), *P(ex, ey), fill=ACCENT, width=max(4, int(30 * k)), capstyle="round")
-        cv.create_line(*P(ex, ey), *P(*tcp), fill="#60a5fa", width=max(3, int(22 * k)), capstyle="round")
-        for (qx, qy), r in (((rx, ry), 10), ((jx, jy), 8), ((ex, ey), 6)):
-            cv.create_oval(*P(qx - r, qy + r), *P(qx + r, qy - r), fill="#1e3a8a", outline="")
-        text(rx, ry - 62, "SCARA · chờ PCB", fill=DIM, font=(F, 10))
-
-        # ---- 3 hộp chứa trên 1 bàn, xếp 1 hàng vuông góc băng tải (Đạt sát băng tải) ----
-        s2 = L["bin_size"] / 2
-        bxs = [b[1] for b in L["bins"]]
-        bys = [b[2] for b in L["bins"]]
-        rect(min(bxs) - s2 - 12, max(bys) + s2 + 8, max(bxs) + s2 + 12, min(bys) - s2 - 8,
-             fill="", outline="#cbd5e1", dash=(4, 3))                                     # bàn
-        counts = {"Đạt": "117", "Lỗi 1": "6", "Lỗi 2": "4"}
-        for name, bx, by, col, soft in L["bins"]:
-            rect(bx - s2, by - s2, bx + s2, by + s2, fill=soft, outline=col, width=2)
-            text(bx, by + 22, name, fill=col, font=(FB, 10))
-            text(bx, by - 18, counts[name], fill=TEXT, font=(FB, 12))
-
-    @staticmethod
-    def _line_kinematics():
-        """h1 / l1 / l2 của robot (mm) cho sơ đồ dây chuyền; đọc robot_config.json, lỗi thì dùng số mặc định."""
-        try:
-            kin = robot_config.load_config()["kinematics"]
-            return {n: float(kin[n]) for n in ("h1", "l1", "l2")}
-        except Exception:
-            return {"h1": 180.0, "l1": 180.0, "l2": 85.0}
-
     @staticmethod
     def _draw_camera_placeholder(cv):
         cv.delete("all")
