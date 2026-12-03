@@ -76,14 +76,14 @@
       "direction": "Reverse"
     },
     "Z": {
-      "ppr": 130250,
+      "ppr": 436800,
       "gear_ratio": "8",
-      "direction": "Reverse"
+      "direction": "Normal"
     }
   },
   "motion_profile": {
     "J1": {
-      "vmax": 30.0,
+      "vmax": 50.0,
       "amax": 50.0
     },
     "J2": {
@@ -95,7 +95,7 @@
       "amax": 50.0
     },
     "Z": {
-      "vmax": 3.5,
+      "vmax": 6.0,
       "amax": 10.0
     }
   },
