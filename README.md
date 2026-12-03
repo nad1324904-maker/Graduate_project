@@ -6,7 +6,7 @@
 |---|---|---|
 | `STM32/` | Firmware robot SCARA 4 trục (STM32F407): điều khiển vị trí 1 kHz, quỹ đạo hình thang, PID, home, kẹp, bảo vệ | đã chạy |
 | `UI/` | **App master trên PC** (Python, customtkinter) — app duy nhất của hệ thống: vận hành dây chuyền, tab **Robot** chứa toàn bộ giao diện điều khiển robot | robot, Raspberry Pi: đã chạy · PLC: mới có giao diện |
-| `PLC/` | Chương trình PLC (băng tải, động cơ bước cấp PCB, 2 xi lanh, E-Stop); giao tiếp với PC qua **RS422** (bộ chuyển USB–RS422 → cổng COM). Có tool thử cho người làm PLC `plc_tool.py` (xem `PLC/HUONG_DAN.md`) và bản đầy đủ `plc_test_ui.py` | chưa đưa lên |
+| `PLC/` | Chương trình PLC (băng tải, động cơ bước cấp PCB, 2 xi lanh, E-Stop); giao tiếp với PC qua **RS422** (bộ chuyển USB–RS422 → cổng COM). Do người làm PLC gửi: ladder `M1M2M3_FX0N_v10.csv` (+ `_COMMENT.csv`), bảng địa chỉ `dia_chi_v10.py`, thư viện giao tiếp `fx0n_pc.py`, app thử băng tải `thu_bo_phan.py` | có (v10) |
 | `Raspberry Pi/` | Xử lý ảnh kiểm tra PCB (PASS / FAIL1 linh kiện / FAIL2 chức năng); giao tiếp với PC qua **TCP/IP**. Có tool thử `pi_tcp_test_ui.py` | giao tiếp đã chạy, đã tích hợp vào app master |
 
 Ngoài ra ở thư mục gốc: [HUONG_DAN_KET_NOI.md](HUONG_DAN_KET_NOI.md) (**hướng dẫn kết nối Pi / robot / PLC với app master**),
@@ -82,7 +82,7 @@ PCB INSPECTION/
 │   │   └── theme.py, widgets.py, perf.py
 │   ├── data/                       robot_config.json, points.json, programs.json, stack_state.json (số khay đã xếp), history/ (lịch sử PCB)
 │   └── tools/uart_tool.py          Gửi lệnh tay tới STM32 không cần GUI (dùng khi thử phần cứng)
-├── PLC/                            (chưa có)
+├── PLC/                            Ladder FX0N v10, dia_chi_v10.py, fx0n_pc.py, fx0n_sim.py, thu_bo_phan.py
 └── Raspberry Pi/                   Tool thử pi_tcp_test_ui.py + README (giao thức TCP/IP)
 ```
 

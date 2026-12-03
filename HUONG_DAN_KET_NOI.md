@@ -6,7 +6,7 @@ App master (`UI/`, chạy `python main.py`) là phần mềm duy nhất trên PC
 |---|---|---|---|
 | **Raspberry Pi** (xử lý ảnh) | **TCP/IP** qua cáp mạng LAN (hoặc WiFi) | tab **Cài đặt → Kết nối thiết bị → Raspberry Pi · TCP/IP** | **chạy thật** |
 | **Robot SCARA** (STM32F407) | UART 115200 qua cáp USB–UART (cổng COM) | tab **Cài đặt → Kết nối thiết bị → Robot SCARA · UART** | **chạy thật** |
-| **PLC** Mitsubishi FX0N | RS422 qua cáp USB–RS422 (cổng COM) | tab **Cài đặt → Kết nối thiết bị → PLC · RS422** | dữ liệu mẫu (đang thử bằng `PLC/plc_test_ui.py`) |
+| **PLC** Mitsubishi FX0N | RS422 qua cáp USB–RS422 (cổng COM) | tab **Cài đặt → Kết nối thiết bị → PLC · RS422** | dữ liệu mẫu (đang thử bằng `PLC/thu_bo_phan.py`) |
 
 Trên header của app, mục **🔌 Thiết bị** có chấm **xanh** khi Pi / Robot đang kết nối, **xám** khi chưa.
 
@@ -117,6 +117,5 @@ Chi tiết: [README.md](README.md) mục 6.3 và [CHECKLIST_THU_ROBOT.md](CHECKL
 
 - Cổng lập trình RS422 của FX0N → cáp **USB ↔ RS422 cho Mitsubishi FX** → một cổng COM (**khác** cổng của robot).
   Thông số **9600 baud, 7E1**.
-- App master **chưa** điều khiển PLC thật (nút chỉ ghi Log). Thử giao tiếp bằng `PLC/plc_test_ui.py`.
-
-Chi tiết: [PLC/README.md](PLC/README.md).
+- App master **chưa** điều khiển PLC thật (nút chỉ ghi Log). Thử giao tiếp bằng `PLC/thu_bo_phan.py`
+  (`pip install customtkinter pyserial`). Bảng địa chỉ I/O: `PLC/dia_chi_v10.py`.
