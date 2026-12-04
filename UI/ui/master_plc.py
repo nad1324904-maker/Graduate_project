@@ -1,7 +1,7 @@
 """
 master_plc.py — PLC THẬT trong app master (mixin của MasterApp, ui/master_app.py).
 
-Kiểu "PC chỉ huy, PLC khóa an toàn" (PLC M1M2M3_FX0N_v10, địa chỉ ở ../PLC/dia_chi_v10.py):
+Kiểu "PC chỉ huy, PLC khóa an toàn" (PLC M1M2M3_FX0N_v12, địa chỉ ở ../PLC/dia_chi_v12.py):
   AUTO   chuỗi bước chạy trên luồng giao diện (generator, mỗi 50 ms bước 1 nhịp — không chặn cửa sổ):
          Start → cấp PCB (M16) → băng tới CB1 (M17) → Pi kiểm tra → hạ XL2 (M19) … → nâng XL2 + thả chặn (M20)
          → chờ robot xong PCB trước → băng tới CB2 (M18) → robot gắp; CB2 tắt (PCB đã được nhấc) thì gửi M21 NGAY

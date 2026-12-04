@@ -13,8 +13,8 @@ Hiện trạng:
     Đạt / Lỗi 1 / Lỗi 2 (lưu ở data/master_settings.json, dùng cho cả MANUAL và AUTO), Tải lại / Chạy thử / Xem step.
   - Lịch sử PCB + thẻ Thống kê hôm nay: THẬT — mỗi lần Pi trả kết quả là 1 dòng (core/history_store.py, CSV theo
     ngày ở data/history/, kèm ảnh); robot xếp xong thì cập nhật cột Robot.
-  - PLC FX0N (v10): THẬT — AUTO / MANUAL / E-Stop / đèn / nút trên tủ / tiến trình chu kỳ (ui/master_plc.py,
-    comm/plc_link.py dùng ../PLC/fx0n_pc.py + dia_chi_v10.py).
+  - PLC FX0N (v12): THẬT — AUTO / MANUAL / E-Stop / đèn / nút trên tủ / tiến trình chu kỳ (ui/master_plc.py,
+    comm/plc_link.py dùng ../PLC/fx0n_pc.py + dia_chi_v12.py).
   - Còn mẫu: các nút chỉ ghi Log (hoặc giả lập phản hồi).
 
 Một app duy nhất mở cổng COM của STM32 → phần tự động của master gọi thẳng self.robot.backend / self.robot.executor.
