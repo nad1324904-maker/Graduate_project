@@ -40,7 +40,7 @@ Y_HIEN = [("Y0", "Xung step"), ("Y2", "Băng"), ("Y3", "Thả chặn"), ("Y4", "
 TRANG_THAI = ["FAULT", "ESTOP_ACTIVE", "READY", "RUNNING", "ST_STOP", "ST_AUTO", "ST_CYCLE_STOP", "HOME_OK", "FEED_BUSY",
               "HAS_PALLET", "RETRACTING", "STOPPED_BY_BUTTON", "BELT_RUNNING", "AT_B1", "AT_B2", "CONTACT_IS_DOWN",
               "RETRACTED", "OK_BELT_B1", "OK_BELT_B2", "OK_RETRACT", "OK_CONTACT_DOWN",
-              "PC_ENABLE", "MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "EARLY_BELT", "CFG_INV_B1", "B1_SEEN", "FOREIGN_SEEN", "FOREIGN_PALLET",
+              "PC_ENABLE", "MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "EARLY_BELT", "CFG_INV_B1", "B1_SEEN", "FOREIGN_SEEN", "FOREIGN_PALLET", "PC_STOP",
               "FEED_PUSH", "FEED_MANUAL", "STOPPER_OUT", "STOPPER_IN", "CONTACT_LOW", "CONTACT_UP"]
 BITS = [x for x, _ in X_HIEN] + [y for y, _ in Y_HIEN] + [A[k] for k in TRANG_THAI]
 WORDS = [A["ERR_CODE"], A["ERR_SUB"], A["B1_EXTRA_T"], A["BELT_TIMEOUT_T"]]
@@ -420,6 +420,8 @@ class May:
             return "Còn cờ pallet: lấy pallet khỏi băng rồi bấm 'Xóa cờ pallet'"
         if self.b("FOREIGN_SEEN"):
             return "Có vật ở B1/B2 nhưng không có cờ pallet: lấy ra rồi mới START"
+        if self.b("RETRACTING"):
+            return "Đang đưa xi lanh về an toàn sau RESET – chờ 1–2 s"
         return None
 
     def bat_dau_tu_dong(self, tu_tu=False):
@@ -444,6 +446,10 @@ class May:
         muon = plc_chay or self.auto_chay or san_sang
         if not self._dong and muon != b("PC_ENABLE"):
             fx.write_bit(A["PC_ENABLE"], muon)
+        # M11 (PC Stop) do lần Ngắt / đóng giao diện trước để lại: PLC đã Dừng thì xóa, nếu không nút X1 trên tủ bị bỏ qua
+        if (not self._dong and self.lien_ket and not self.auto_chay and b("PC_STOP") and b("ST_STOP")
+                and not plc_chay):
+            fx.write_bit(A["PC_STOP"], False)
         sau = b("ST_AUTO")
         if sau and not self._auto_truoc and self.lien_ket and not self.auto_chay and not self._dong:
             self.log("INFO", "START từ nút trên tủ (X1) → chạy chu trình.")
