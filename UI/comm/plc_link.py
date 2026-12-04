@@ -1,9 +1,9 @@
 """
-plc_link.py — Giao tiếp PC ↔ PLC Mitsubishi FX0N (chương trình M1M2M3_FX0N_v12) cho app master.
+plc_link.py — Giao tiếp PC ↔ PLC Mitsubishi FX0N (chương trình M1M2M3_FX0N_v13) cho app master.
 
 Dùng lại file của người làm PLC trong thư mục ../PLC (không chép code):
   fx0n_pc.py      giao thức cổng lập trình FX (9600 7E1): FX, read_many, write_bit
-  dia_chi_v12.py  bảng địa chỉ A (tên -> X/Y/M/D), D0_TEXT / D1_TEXT (mã lỗi)
+  dia_chi_v13.py  bảng địa chỉ A (tên -> X/Y/M/D), D0_TEXT / D1_TEXT (mã lỗi)
 
 Kiểu "PC chỉ huy, PLC khóa an toàn": PC ghi bit lệnh M10–M25, PLC tự kiểm điều kiện, tự xóa các bit xung
 (M12, M13, M15, M16, M17, M18, M20, M21, M25). M11 (Stop cuối chu kỳ), M19 (hạ tiếp điểm), M22–M24 (thử tay)
@@ -30,13 +30,13 @@ PLC_DIR = os.path.join(os.path.dirname(ROOT_DIR), "PLC")
 if PLC_DIR not in sys.path:
     sys.path.insert(0, PLC_DIR)
 import fx0n_pc as FXP                                          # noqa: E402  (../PLC/fx0n_pc.py)
-from dia_chi_v12 import A, D0_TEXT, D1_TEXT, PROGRAM          # noqa: E402  (../PLC/dia_chi_v12.py)
+from dia_chi_v13 import A, D0_TEXT, D1_TEXT, PROGRAM          # noqa: E402  (../PLC/dia_chi_v13.py)
 
 HEARTBEAT_S = 1.0           # nhịp M14 (PLC cho phép tới 5 s)
 READ_PERIOD_S = 0.25        # chu kỳ đọc trạng thái
 LOST_AFTER = 4              # đọc lỗi liên tiếp bao nhiêu lần thì coi là mất kết nối
 
-# Tên (theo dia_chi_v12.A) cần đọc mỗi chu kỳ
+# Tên (theo dia_chi_v13.A) cần đọc mỗi chu kỳ
 READ_NAMES = (
     "X_ESTOP", "X_START", "X_RESET", "X_STOP", "X_B1", "X_B2",
     "Y_BELT", "Y_STOPPER", "Y_CONTACT", "Y_LAMP_STOP", "Y_LAMP_RUN", "Y_LAMP_ERR",
@@ -124,7 +124,7 @@ class PlcLink:
 
     # ---------------- đọc / ghi (gọi từ giao diện) ----------------
     def b(self, name):
-        """Bit theo tên trong dia_chi_v12 (vd "AT_B1") hoặc địa chỉ thô (vd "X11")."""
+        """Bit theo tên trong dia_chi_v13 (vd "AT_B1") hoặc địa chỉ thô (vd "X11")."""
         return bool(self.snap.get(name, 0))
 
     def word(self, name):

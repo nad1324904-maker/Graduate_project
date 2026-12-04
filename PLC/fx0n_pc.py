@@ -4,7 +4,7 @@ fx0n_pc.py - Doc/ghi bit cua PLC Mitsubishi FX0N-40MT qua cong lap trinh (day US
 Giao thuc: giao thuc cong lap trinh FX (FX-232AW), ASCII, 9600 baud 7E1.
 Khung lenh va dia chi lay theo thu vien ma nguon mo fxplc (Krystian Duzynski, giay phep MIT,
 https://github.com/KrystianD/fxplc), doi chieu voi vi du Y23 cua industrialmonitordirect.com.
-Da dung voi PLC FX0N-40MT that (chuong trinh M1M2M3_FX0N_v10) qua thu_bo_phan.py.
+Da dung voi PLC FX0N-40MT that (chuong trinh M1M2M3_FX0N_v10 tro di) qua thu_bo_phan.py.
 
 Cach dung (Command Prompt):
     pip install pyserial
@@ -13,7 +13,7 @@ Cach dung (Command Prompt):
     python fx0n_pc.py --ghi M10 1 --cho-phep-ghi   -> bat M10 (chi M/Y, can co --cho-phep-ghi)
     python fx0n_pc.py --lap --nhip --cho-phep-ghi  -> doc lien tuc va gui nhip M14 moi 1 s
 
-Dia chi theo chuong trinh M1M2M3_FX0N_v10 (xem dia_chi_v10.py). Khi M10 = 1 (PC cho phep chay) ma PC
+Dia chi theo chuong trinh M1M2M3_FX0N_v13 (xem dia_chi_v13.py). Khi M10 = 1 (PC cho phep chay) ma PC
 khong gui nhip M14 trong 5 s (T3) thi PLC xoa M10 va bao loi D0 = 2, D1 = 3 (mat nhip PC). Muon bat M10
 bang dong lenh thi chay kem --lap --nhip, hoac ghi M404 = 1 (tat giam sat nhip, chi de thu, nho tra ve 0).
 
@@ -30,7 +30,7 @@ BIT_IMAGE = {"S": (0x0000, 8), "X": (0x0080, 10), "Y": (0x00A0, 10), "T": (0x00C
 FORCE_BITS = {"S": (0x0000, 8), "X": (0x0400, 10), "Y": (0x0500, 10), "T": (0x0600, 8), "M": (0x0800, 8)}
 DATA = {"T": 0x0800, "C": 0x0A00, "D": 0x1000}
 
-# Bien can xem (dia chi theo chuong trinh M1M2M3_FX0N_v10, xem dia_chi_v10.py)
+# Bien can xem (dia chi theo chuong trinh M1M2M3_FX0N_v13, xem dia_chi_v13.py)
 # PC->PLC M10-M25, PLC->PC M30-M52 lien nhau: doc ca khoi trong 1 lenh.
 DEFAULT_BITS = ["X0", "X1", "X2", "X4", "X5", "X11",          # X3, X13: du phong o v10
                 "Y0", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "Y7",
