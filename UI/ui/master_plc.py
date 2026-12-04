@@ -559,8 +559,10 @@ class PlcMixin:
         p.write("PC_STOP", False)
 
     def _auto_record(self, code, infos, pcb_s):
-        """Ghi lịch sử PCB vừa kiểm tra (AUTO); trả mã PCB."""
-        img = next((i.get("img") for i in reversed(infos) if i.get("img")), None)
+        """Ghi lịch sử PCB vừa kiểm tra (AUTO); trả mã PCB. infos[0] = ngoại quan, infos[1] (nếu có) = chức năng:
+        lưu đủ cả 2 ảnh."""
+        img = infos[0].get("img")
+        img_func = infos[1].get("img") if len(infos) > 1 else None
         pi_ms = sum(i["pi_ms"] for i in infos if isinstance(i.get("pi_ms"), (int, float))) or None
         total = sum(i.get("rtt", 0) for i in infos) or None
         notes = [i["note"] for i in infos if i.get("note")]
@@ -568,7 +570,7 @@ class PlcMixin:
             notes.append("kết quả chọn tay")
         try:
             row = self.history.add(code, source="AUTO", pi_ms=pi_ms, total_ms=total, image=img,
-                                   note=" · ".join(notes))
+                                   image_func=img_func, note=" · ".join(notes))
         except HistoryError as e:
             self.log(f"Lịch sử: {e}", "ERROR")
             return None

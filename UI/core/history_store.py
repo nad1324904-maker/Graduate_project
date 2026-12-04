@@ -2,7 +2,8 @@
 history_store.py — LỊCH SỬ PCB: mỗi PCB đã kiểm tra là 1 dòng, lưu CSV theo ngày.
 -------------------------------------------------------------------------------
     data/history/2026-12-03.csv          lịch sử ngày 03/12/2026 (mở thẳng bằng Excel: UTF-8 có BOM)
-    data/history/images/2026-12-03/0001.jpg   ảnh camera của PCB #0001 ngày đó
+    data/history/images/2026-12-03/0001.jpg            ảnh NGOẠI QUAN của PCB #0001 ngày đó (cột image)
+    data/history/images/2026-12-03/0001_chucnang.jpg   ảnh CHỨC NĂNG của PCB đó (cột image_func; Pi gửi gì lưu nấy)
 
 Một dòng được TẠO khi Raspberry Pi trả kết quả kiểm tra (PASS / FAIL1 / FAIL2), rồi được CẬP NHẬT cột robot khi
 robot xếp xong (hoặc lỗi). Mã PCB đánh số lại từ #0001 mỗi ngày.
@@ -21,7 +22,8 @@ DEFAULT_HISTORY_DIR = os.path.join(DATA_DIR, "history")
 
 # Cột của file CSV (giữ nguyên thứ tự để file cũ vẫn đọc được; thêm cột mới thì thêm vào CUỐI)
 FIELDS = ("id", "date", "time", "source", "pi_result", "result", "visual", "function",
-          "pi_ms", "total_ms", "cycle_s", "robot", "image", "note")
+          "pi_ms", "total_ms", "cycle_s", "robot", "image", "note", "image_func")
+IMAGE_KINDS = (("image", "ngoại quan", ""), ("image_func", "chức năng", "_chucnang"))   # (cột, tên, đuôi tên file)
 
 RESULT_OF = {"PASS": "ĐẠT", "FAIL1": "LỖI 1", "FAIL2": "LỖI 2"}
 # Ngoại quan / chức năng suy ra từ kết quả Pi: FAIL1 = lỗi ngoại quan (không test chức năng nữa),
@@ -65,9 +67,18 @@ class HistoryStore:
     def day_file(self, day):
         return os.path.join(self.folder, f"{day}.csv")
 
-    def image_path(self, row):
-        """Đường dẫn tuyệt đối của ảnh 1 dòng ('' nếu dòng không có ảnh)."""
-        return os.path.join(self.folder, row["image"]) if row.get("image") else ""
+    def image_path(self, row, col="image"):
+        """Đường dẫn tuyệt đối của 1 ảnh của dòng ('' nếu không có). col: "image" (ngoại quan) / "image_func"."""
+        return os.path.join(self.folder, row[col]) if row.get(col) else ""
+
+    def image_paths(self, row):
+        """Mọi ảnh của 1 dòng còn trên đĩa: [(tên, đường dẫn)], ngoại quan trước rồi chức năng."""
+        out = []
+        for col, name, _ in IMAGE_KINDS:
+            p = self.image_path(row, col)
+            if p and os.path.exists(p):
+                out.append((name, p))
+        return out
 
     def days(self):
         """Các ngày có lịch sử (mới nhất trước), luôn có hôm nay."""
@@ -116,9 +127,10 @@ class HistoryStore:
             self.rows = self._read_today()
 
     # ---------------- thêm / sửa ----------------
-    def add(self, pi_result, *, source="MANUAL", pi_ms=None, total_ms=None, cycle_s=None, image=None, note=""):
-        """Thêm 1 PCB vừa kiểm tra. pi_result: PASS / FAIL1 / FAIL2; image: bytes JPEG (hoặc None).
-        Trả về dòng vừa thêm (dict)."""
+    def add(self, pi_result, *, source="MANUAL", pi_ms=None, total_ms=None, cycle_s=None, image=None,
+            image_func=None, note=""):
+        """Thêm 1 PCB vừa kiểm tra. pi_result: PASS / FAIL1 / FAIL2; image / image_func: bytes JPEG ảnh ngoại quan /
+        chức năng (hoặc None). Trả về dòng vừa thêm (dict)."""
         if pi_result not in RESULT_OF:
             raise HistoryError(f"Kết quả Pi không hợp lệ: {pi_result!r}")
         self._roll_day()
@@ -133,19 +145,36 @@ class HistoryStore:
             row["total_ms"] = f"{total_ms:.0f}"
         if cycle_s is not None:
             row["cycle_s"] = f"{cycle_s:.1f}"
-        if image:
-            rel = os.path.join("images", self.day, f"{row['id']}.jpg")
-            try:
-                os.makedirs(os.path.dirname(os.path.join(self.folder, rel)), exist_ok=True)
-                with open(os.path.join(self.folder, rel), "wb") as f:
-                    f.write(image)
-                row["image"] = rel.replace(os.sep, "/")
-            except OSError as e:
-                row["note"] = (row["note"] + " · " if row["note"] else "") + f"không lưu được ảnh: {e}"
+        self._save_image(row, "image", image)
+        self._save_image(row, "image_func", image_func)
         self.rows.append(row)
         self._write_all()
         self._notify()
         return row
+
+    def _save_image(self, row, col, image):
+        """Ghi ảnh JPEG của dòng vào images/<ngày>/<mã><đuôi>.jpg và điền cột col; lỗi thì ghi vào cột note."""
+        if not image:
+            return
+        suffix = next(s for c, _, s in IMAGE_KINDS if c == col)
+        rel = os.path.join("images", row["date"], f"{row['id']}{suffix}.jpg")
+        try:
+            os.makedirs(os.path.dirname(os.path.join(self.folder, rel)), exist_ok=True)
+            with open(os.path.join(self.folder, rel), "wb") as f:
+                f.write(image)
+            row[col] = rel.replace(os.sep, "/")
+        except OSError as e:
+            row["note"] = (row["note"] + " · " if row["note"] else "") + f"không lưu được ảnh: {e}"
+
+    def set_image(self, pcb_id, col, image):
+        """Thêm ảnh cho 1 dòng hôm nay đã có (vd ảnh chức năng của PCB đã kiểm ngoại quan). Trả dòng (None nếu không có)."""
+        for r in self.rows:
+            if r["id"] == pcb_id:
+                self._save_image(r, col, image)
+                self._write_all()
+                self._notify()
+                return r
+        return None
 
     def update(self, pcb_id, **fields):
         """Sửa vài cột của 1 dòng hôm nay (vd robot="Khay Đạt"). Dòng đã sang ngày cũ thì bỏ qua."""

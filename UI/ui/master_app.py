@@ -556,11 +556,14 @@ class MasterApp(PlcMixin, ctk.CTk):
                 if old is not None:
                     note = " · ".join(x for x in (old["note"], f"chức năng: {extra}" if extra else "") if x)
                     pi_total = (float(old["pi_ms"]) if old["pi_ms"] else 0) + (pi_ms or 0)
+                    self.history.set_image(lv[2], "image_func", img)       # giữ ảnh ngoại quan, thêm ảnh chức năng
                     self.history.update(lv[2], pi_result=code, result=RESULT_OF[code], function=FUNCTION_OF[code],
                                         pi_ms=f"{pi_total:.0f}" if pi_total else "", note=note)
                     self._hist_id = lv[2]
                     return
-            row = self.history.add(code, pi_ms=pi_ms, total_ms=rtt, image=img, note=extra)
+            func = stage == "function"
+            row = self.history.add(code, pi_ms=pi_ms, total_ms=rtt, image=None if func else img,
+                                   image_func=img if func else None, note=extra)
             self._hist_id = row["id"]
             if stage == "visual":
                 if code == "PASS":
@@ -1127,7 +1130,7 @@ class MasterApp(PlcMixin, ctk.CTk):
     # ============================================================
     HIST_COLS = (("id", "Mã PCB", 70), ("time", "Thời gian", 80), ("visual", "Ngoại quan", 100),
                  ("function", "Chức năng", 100), ("result", "Kết luận", 80), ("total_ms", "Pi xử lý", 80),
-                 ("robot", "Robot", 190), ("image", "Ảnh", 50), ("note", "Ghi chú", 260))
+                 ("robot", "Robot", 190), ("image", "Ảnh", 70), ("note", "Ghi chú", 260))
     HIST_FILTER = {"Tất cả": None, "Đạt": "ĐẠT", "Lỗi 1": "LỖI 1", "Lỗi 2": "LỖI 2"}
 
     def _build_history_view(self):
@@ -1218,7 +1221,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         for i, r in enumerate(shown):
             src = r["source"] if r["source"] not in ("", "MANUAL") else ""
             vals = {**r, "id": f"#{r['id']}", "total_ms": f"{r['total_ms']} ms" if r["total_ms"] else "",
-                    "image": "có" if r["image"] else "", "robot": r["robot"] or "chưa xếp",
+                    "image": " + ".join(t for t, c in (("NQ", "image"), ("CN", "image_func")) if r[c]), "robot": r["robot"] or "chưa xếp",
                     "note": " · ".join(x for x in (src, r["note"]) if x)}
             tags = (r["result"],) + (("odd",) if i % 2 else ())
             tv.insert("", "end", iid=str(i), values=[vals[k] for k, _, _ in self.HIST_COLS], tags=tags)
@@ -1241,11 +1244,13 @@ class MasterApp(PlcMixin, ctk.CTk):
         if r is None:
             self.log("Lịch sử: chọn 1 dòng trước (hoặc bấm đúp 1 dòng để xem ảnh).", "WARN")
             return
-        path = self.history.image_path(r)
-        if not path or not os.path.exists(path):
+        imgs = self.history.image_paths(r)        # ảnh ngoại quan + ảnh chức năng (cái nào có thì mở)
+        if not imgs:
             self.log(f"Lịch sử: PCB #{r['id']} ({r['date']}) không có ảnh.", "WARN")
             return
-        os.startfile(path)                        # mở bằng trình xem ảnh của Windows
+        for _, path in imgs:
+            os.startfile(path)                    # mở bằng trình xem ảnh của Windows
+        self.log(f"Lịch sử: mở ảnh PCB #{r['id']}: {', '.join(name for name, _ in imgs)}.")
 
     def _open_history_folder(self):
         os.makedirs(self.history.folder, exist_ok=True)
