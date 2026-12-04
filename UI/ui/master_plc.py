@@ -4,7 +4,7 @@ master_plc.py — PLC THẬT trong app master (mixin của MasterApp, ui/master_
 Kiểu "PC chỉ huy, PLC khóa an toàn" (PLC M1M2M3_FX0N_v12, địa chỉ ở ../PLC/dia_chi_v12.py):
   AUTO   chuỗi bước chạy trên luồng giao diện (generator, mỗi 50 ms bước 1 nhịp — không chặn cửa sổ):
          Start → cấp PCB (M16) → băng tới CB1 (M17) → Pi kiểm tra → hạ XL2 (M19) … → nâng XL2 + thả chặn (M20)
-         → chờ robot xong PCB trước → băng tới CB2 (M18) → robot gắp; CB2 tắt (PCB đã được nhấc) thì gửi M21 NGAY
+         → băng tới CB2 (M18, không chờ robot) → chờ robot xong PCB trước → robot gắp; CB2 tắt (PCB đã được nhấc) thì gửi M21 NGAY
          để PLC cho cấp PCB kế tiếp trong lúc robot còn đi thả khay (gối đầu). STOP = dừng sau PCB hiện tại (M11).
          Pi kiểm tra 2 lần: inspect stage=visual (PASS / FAIL1); ĐẠT mới hạ XL2 rồi stage=function (PASS / FAIL2).
          Pi lỗi / không chắc chắn / chưa kết nối: tạm dừng ở bước đó (băng đứng chờ), hiện nút "Kiểm tra lại" và
@@ -31,8 +31,8 @@ SETTINGS_FILE = os.path.join(DATA_DIR, "master_settings.json")   # cổng COM PL
 
 AUTO_STEPS = ("Start — PLC vào Tự động", "Cấp PCB (step quay 1 vòng)", "Băng tải đưa PCB tới CB1",
               "Pi kiểm tra ngoại quan", "Hạ XL2 cấp nguồn PCB", "Pi kiểm tra chức năng", "Nâng XL2, thả chặn",
-              "Chờ robot xong PCB trước", "Băng tải đưa PCB tới CB2", "Robot gắp PCB khỏi CB2", "Dừng cuối chu kỳ")
-(S_START, S_FEED, S_B1, S_VIS, S_DOWN, S_FUNC, S_REL, S_ROBOT_WAIT, S_B2, S_PICK, S_STOP) = range(len(AUTO_STEPS))
+              "Băng tải đưa PCB tới CB2", "Chờ robot xong PCB trước", "Robot gắp PCB khỏi CB2", "Dừng cuối chu kỳ")
+(S_START, S_FEED, S_B1, S_VIS, S_DOWN, S_FUNC, S_REL, S_B2, S_ROBOT_WAIT, S_PICK, S_STOP) = range(len(AUTO_STEPS))
 PI_STAGE_CODES = {"visual": ("PASS", "FAIL1"), "function": ("PASS", "FAIL2")}
 STAGE_TEXT = {"visual": "ngoại quan", "function": "chức năng"}
 VISUAL_MAX_AGE_S = 290      # Pi dùng lại căn chỉnh của lần ngoại quan trong 300 s (ALIGNMENT_MAX_AGE_S), chừa 10 s
@@ -519,14 +519,15 @@ class PlcMixin:
             else:
                 self.log("AUTO: ngoại quan LỖI 1 → không cấp nguồn, cho PCB đi qua.", "WARN")
             hid = self._auto_record(code, infos, time.monotonic() - t_pcb)
-            # ---- thả chặn, chờ robot xong PCB trước, băng tới CB2 ----
+            # ---- thả chặn, băng tới CB2 ngay (robot có thể còn chạy PCB trước — PLC v13 không ràng buộc M18
+            #      theo robot), PCB tới CB2 rồi mới chờ robot xong PCB trước để gắp ----
             yield from self._wait(S_REL, lambda: p.b("OK_RETRACT"), T_FLAG)
             t = p.pulse("RETRACT")
             yield from self._wait(S_REL, lambda: p.b("RETRACTED"), T_CYL, t)
-            yield from self._wait(S_ROBOT_WAIT, lambda: not self._sort_job, T_ROBOT_PREV)
             yield from self._wait(S_B2, lambda: p.b("OK_BELT_B2"), T_FLAG)
             t = p.pulse("BELT_B2")
             yield from self._wait(S_B2, lambda: p.b("AT_B2"), T_BELT, t)
+            yield from self._wait(S_ROBOT_WAIT, lambda: not self._sort_job, T_ROBOT_PREV)
             # ---- robot gắp; CB2 tắt (PCB đã nhấc) -> M21 ngay để PLC cho cấp PCB kế tiếp ----
             t_type = {"PASS": "ĐẠT", "FAIL1": "LỖI 1", "FAIL2": "LỖI 2"}[code]
             robot = self.robot._connected()
