@@ -358,7 +358,8 @@ class May:
         return None
 
     def dong_an_toan(self):
-        """Trước khi thoát: dừng chuỗi tự động, PC Stop, xóa lệnh thử tay, tắt M10 (PLC không báo mất nhịp PC)."""
+        """Trước khi thoát: dừng chuỗi tự động, PC Stop, xóa lệnh thử tay, tắt M10 (PLC không báo mất nhịp PC),
+        rồi trả M11 = 0: M10 = 0 đã đủ chặn chạy, để M11 lại sẽ làm nút Start X1 không ăn khi mở app khác (app master)."""
         self._dong = True
         self.auto_chay = False
         self._ev_kq.set()
@@ -368,6 +369,7 @@ class May:
             for k in ("MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "CONTACT_DOWN"):
                 fx.write_bit(A[k], False)
             fx.write_bit(A["PC_ENABLE"], False)
+            fx.write_bit(A["PC_STOP"], False)
         try:
             self.luong.gui(job, cho=True, toi_da=3.0)
         except Exception:                                       # noqa: BLE001
