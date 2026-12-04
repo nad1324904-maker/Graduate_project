@@ -9,9 +9,8 @@
 | `PLC/` | Chương trình PLC (băng tải, động cơ bước cấp PCB, 2 xi lanh, E-Stop); giao tiếp với PC qua **RS422** (bộ chuyển USB–RS422 → cổng COM). App master điều khiển thật qua `UI/comm/plc_link.py` + `UI/ui/master_plc.py`. Do người làm PLC gửi: ladder `M1M2M3_FX0N_v10.csv` (+ `_COMMENT.csv`), bảng địa chỉ `dia_chi_v10.py`, thư viện giao tiếp `fx0n_pc.py`, app thử băng tải `thu_bo_phan.py` | có (v10) |
 | `Raspberry Pi/` | Xử lý ảnh kiểm tra PCB (PASS / FAIL1 linh kiện / FAIL2 chức năng); giao tiếp với PC qua **TCP/IP**. Có tool thử `pi_tcp_test_ui.py` | giao tiếp đã chạy, đã tích hợp vào app master |
 
-Ngoài ra ở thư mục gốc: [HUONG_DAN_KET_NOI.md](HUONG_DAN_KET_NOI.md) (**hướng dẫn kết nối Pi / robot / PLC với app master**),
-[flow_chart.drawio](flow_chart.drawio) (lưu đồ toàn hệ thống), [CHECKLIST_THU_ROBOT.md](CHECKLIST_THU_ROBOT.md)
-(checklist thử robot thật), [mo_phong_scara.html](mo_phong_scara.html) (mô phỏng 3D robot, mục 6.4),
+Ngoài ra ở thư mục gốc: [flow_chart.drawio](flow_chart.drawio) (lưu đồ toàn hệ thống),
+[mo_phong_scara.html](mo_phong_scara.html) (mô phỏng 3D robot, mục 6.4),
 [mo_phong_he_thong.html](mo_phong_he_thong.html) (**mô phỏng 3D toàn hệ thống** để trình bày quy trình, mục 6.5).
 
 Phần còn lại của tài liệu này mô tả **robot SCARA** (**J1, J2, J3, Z**): firmware `STM32/` và phần điều khiển robot trong `UI/`.
@@ -53,7 +52,7 @@ Hai phần giao tiếp qua **UART dạng văn bản, 115200 baud**, mỗi lệnh
 
 ```
 PCB INSPECTION/
-├── README.md, flow_chart.drawio, CHECKLIST_THU_ROBOT.md
+├── README.md, flow_chart.drawio
 ├── mo_phong_scara.html             Mô phỏng 3D robot (mở bằng Chrome / Edge, không cần robot) — mục 6.4
 ├── STM32/                          Firmware robot (Keil MDK-ARM + STM32CubeMX)
 │   ├── PROTOCOL.md                 Mô tả giao thức UART PC ↔ STM32
