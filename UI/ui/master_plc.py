@@ -684,6 +684,9 @@ class PlcMixin:
         if on and self.plc.b("MAN_CONTACT"):
             self.log("Băng tải: khóa — XL2 đang hạ, nâng XL2 trước.", "WARN")
             return
+        if on and self.plc.b("B2_SEEN"):
+            self.log("Băng tải: khóa — CB2 đang có PCB, lấy PCB ra trước.", "WARN")
+            return
         if not on:
             if self.plc.connected and self.plc.b("MAN_BELT") or self._belt_held:
                 self.plc.write("MAN_BELT", False)
@@ -734,7 +737,12 @@ class PlcMixin:
         self._man_pending[name] = (t, target, time.monotonic(), on_done, what)
 
     def _man_tick(self):
-        """Chờ PLC báo xi lanh xong (theo timer hành trình) rồi gọi callback."""
+        """Chờ PLC báo xi lanh xong (theo timer hành trình) rồi gọi callback. Đang giữ nút băng tải mà CB2 thấy PCB thì
+        tự nhả M22 (lớp phụ — PLC đọc mỗi 0,25 s nên dừng trễ hơn AUTO; ladder có ANI M209 thì PLC dừng ngay)."""
+        if self._belt_held and self.plc.connected and self.plc.b("B2_SEEN"):
+            self.plc.write("MAN_BELT", False)
+            self._belt_held = False
+            self.log("Băng tải: DỪNG — PCB đã tới CB2.", "OK")
         for name, (t, target, t0, cb, what) in list(self._man_pending.items()):
             if self.plc.fresh(t) and self.plc.b(target):
                 del self._man_pending[name]
