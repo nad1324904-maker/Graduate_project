@@ -1,0 +1,656 @@
+<mxfile host="Electron" type="device">
+  <diagram name="1. Tổng quan vòng quét" id="trang1">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2339" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="CHƯƠNG TRÌNH PLC M1M2M3_FX0N_v12 – MỖI VÒNG QUÉT CHẠY TỪ TRÊN XUỐNG (442 step)" vertex="1">
+          <mxGeometry x="40" y="10" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bd" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Bắt đầu vòng quét" vertex="1">
+          <mxGeometry x="280" y="60" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="k0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;1.&lt;/b&gt; Đọc ngõ vào; tạo xung 1 vòng quét: Start (X1 hoặc PC M12 → M61),&lt;br&gt;Reset (X2 hoặc PC M13 → M63), Stop nút X5 (→ M64)" vertex="1">
+          <mxGeometry x="160" y="140" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;b&gt;2.&lt;/b&gt; Mã lỗi D0 và chốt lỗi M30 (E-Stop, lỗi trạm) – Reset xóa lỗi" vertex="1">
+          <mxGeometry x="160" y="235" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="&lt;b&gt;3.&lt;/b&gt; M1 – trạng thái máy: Dừng (M34) / Tự động (M35) / Dừng cuối chu kỳ (M36);&lt;br&gt;vào Tự động thì băng chạy SỚM (M222) – xem trang 2" vertex="1">
+          <mxGeometry x="160" y="330" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;4.&lt;/b&gt; M2 – bộ cấp phôi: Nghỉ (M105) → Đẩy PLSY Y0 (M102) → Ổn định (M103) – xem trang 3" vertex="1">
+          <mxGeometry x="160" y="425" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;5.&lt;/b&gt; Nhịp PC: giao diện ghi M14 mỗi 0,5 s; M10 = 1 mà 5 s không có nhịp (T3) → xóa M10, lỗi D1 = 3" vertex="1">
+          <mxGeometry x="160" y="520" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;6.&lt;/b&gt; Cảm biến: B1 X4 THƯỜNG ĐÓNG → M202 (X4 = 0 là có PCB), B2 X11 → M209;&lt;br&gt;vị trí xi lanh ƯỚC LƯỢNG 1 s theo lệnh van (T4–T7)" vertex="1">
+          <mxGeometry x="160" y="615" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;b&gt;7.&lt;/b&gt; Kiểm tra lệnh PC hợp lệ M49–M52; lỗi trạm D1 (quá giờ băng, mất nhịp, lệnh sai, PC báo lỗi)" vertex="1">
+          <mxGeometry x="160" y="710" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;8.&lt;/b&gt; M3 – trạm kiểm tra: thực hiện lệnh PC M17–M21: băng, chặn, xi lanh cấp nguồn – xem trang 4" vertex="1">
+          <mxGeometry x="160" y="805" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;9.&lt;/b&gt; Báo trạng thái cho PC (M30–M52); một rung M8000 tự xóa mọi bit xung PC (M12, M13, M14, M15, M16, M17, M18, M20, M21, M25)" vertex="1">
+          <mxGeometry x="160" y="900" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="k9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;10.&lt;/b&gt; Ghi ngõ ra (xem trang 6): Y0, Y2–Y4 cần X0 = 1; đèn vàng Y5 / xanh Y6 / đỏ Y7; Y1 không dùng" vertex="1">
+          <mxGeometry x="160" y="995" width="480" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="END → quét lại" vertex="1">
+          <mxGeometry x="280" y="1090" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Phân công&lt;/b&gt;&lt;br&gt;• PC (giao diện vận hành thu_bo_phan.py) là master: ra lệnh từng bước (M10–M25).&lt;br&gt;• PLC thực hiện, tự dừng băng theo cảm biến, xử lý E-Stop / nút Stop, báo trạng thái (M30–M52, D0, D1).&lt;br&gt;• Bit xung PC chỉ cần ghi 1, PLC tự xóa.&lt;br&gt;• Lệnh gửi khi chưa hợp lệ → lỗi D1 = 4.&lt;br&gt;• Thời gian (1 s, 2 s, 5 s, 20 s) là giá trị đặt trong chương trình, chỉnh sau khi đo trên máy." vertex="1">
+          <mxGeometry x="700" y="140" width="340" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Chú thích màu&lt;/b&gt;&lt;br&gt;🟩 trạng thái máy · ⬜ xử lý · 🟨 điều kiện&lt;br&gt;🟥 lỗi · 🟪 PC / giao diện · 🟧 người vận hành" vertex="1">
+          <mxGeometry x="700" y="390" width="340" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Thay đổi so với v6&lt;/b&gt;&lt;br&gt;v7: bỏ X13, đánh số lại địa chỉ, chạy thêm 2 s sau B1, thử tay M22–M25.&lt;br&gt;v8: chặn MẶC ĐỊNH RA (van không điện), băng chạy sớm khi Start.&lt;br&gt;v9: bỏ lỗi biến tần (X3 dự phòng), đèn vàng Y5.&lt;br&gt;v10: B1 (X4) thường đóng; sửa double-coil M102.&lt;br&gt;v11: làm gọn (467 step), hành vi giống hệt v10.&lt;br&gt;v12: bỏ lỗi phát xung quá lâu (D0 = 3) và 2 bit dự phòng đảo van." vertex="1">
+          <mxGeometry x="700" y="490" width="340" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="canh0" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="bd" target="k0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k0" target="k1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k1" target="k2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k2" target="k3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k3" target="k4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k4" target="k5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh6" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k5" target="k6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh7" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k6" target="k7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh8" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k7" target="k8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh9" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k8" target="k9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh10" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="k9" target="end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh11" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="lặp" edge="1" source="end" target="bd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="2. M1 – Trạng thái máy, Start, Stop, Reset" id="trang2">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2339" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="M1 – TRẠNG THÁI MÁY (Dừng / Tự động / Dừng cuối chu kỳ), START, STOP, RESET" vertex="1">
+          <mxGeometry x="40" y="10" width="950" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bd" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="PLC RUN / cấp điện" vertex="1">
+          <mxGeometry x="90" y="60" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="dung" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="DỪNG (M34)&lt;br&gt;đèn vàng Y5 (nếu không lỗi)" vertex="1">
+          <mxGeometry x="70" y="140" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="d_start" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Có xung Start?&lt;br&gt;(X1 trên tủ hoặc PC M12)" vertex="1">
+          <mxGeometry x="70" y="240" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="d_dk" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Đủ điều kiện chạy (M32)?&lt;br&gt;X0 = 1, không lỗi M30,&lt;br&gt;M10 = 1, M11 = 0" vertex="1">
+          <mxGeometry x="60" y="370" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="d_goc" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Gốc cấp phôi đã xác nhận (M38)&lt;br&gt;và không đang Reset xi lanh (M42)?" vertex="1">
+          <mxGeometry x="60" y="520" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="boqua" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Start bị bỏ qua&lt;br&gt;(giao diện hiện lý do)" vertex="1">
+          <mxGeometry x="360" y="400" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="auto" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="TỰ ĐỘNG (M35)&lt;br&gt;xóa M43, M22–M24; đèn xanh Y6" vertex="1">
+          <mxGeometry x="70" y="670" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="som" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Băng chạy SỚM (M222 → Y2) cho biến tần kịp lên tốc;&lt;br&gt;tắt khi PC ra lệnh băng M17/M18, hạ nguồn,&lt;br&gt;quá 20 s (T10, không lỗi), lỗi, rời Tự động, E-Stop" vertex="1">
+          <mxGeometry x="340" y="665" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="d_loi" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Lỗi chốt (M30)&lt;br&gt;hoặc E-Stop (M31)?" vertex="1">
+          <mxGeometry x="70" y="780" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="loi" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Về DỪNG ngay: băng dừng, hủy lệnh băng/hạ,&lt;br&gt;nguồn nâng; E-Stop: chặn RA (Y3 mất điện);&lt;br&gt;đèn đỏ Y7; chờ Reset" vertex="1">
+          <mxGeometry x="340" y="780" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="d_stop" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Nhấn nút Stop X5&lt;br&gt;(xung M64)?" vertex="1">
+          <mxGeometry x="70" y="910" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="stop" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Về DỪNG ngay, KHÔNG chốt lỗi:&lt;br&gt;hủy lệnh băng, nâng nguồn, giữ chặn;&lt;br&gt;báo PC M43 = 1 (giao diện kết thúc chu trình)" vertex="1">
+          <mxGeometry x="340" y="915" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="d_mat" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Mất điều kiện chạy (M32 = 0)?&lt;br&gt;PC Stop M11 / tắt M10" vertex="1">
+          <mxGeometry x="60" y="1040" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="dck" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="DỪNG CUỐI CHU KỲ (M36)&lt;br&gt;đèn xanh Y6" vertex="1">
+          <mxGeometry x="70" y="1180" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="d_ban" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Cấp phôi bận (M39)&lt;br&gt;hoặc trạm bận (M40)?" vertex="1">
+          <mxGeometry x="70" y="1280" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ve_dung" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="→ DỪNG (M34)" vertex="1">
+          <mxGeometry x="80" y="1410" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="r0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Xung Reset&lt;br&gt;(X2 trên tủ hoặc PC M13 → M63)" vertex="1">
+          <mxGeometry x="730" y="60" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="X0 = 1?&lt;br&gt;(đã nhả E-Stop)" vertex="1">
+          <mxGeometry x="740" y="160" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="rno" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Không xóa được lỗi" vertex="1">
+          <mxGeometry x="1020" y="180" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Xóa lỗi: M30 = 0, D0 = 0;&lt;br&gt;lỗi trạm M215–M219, D1 = 0" vertex="1">
+          <mxGeometry x="730" y="290" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Đang DỪNG (M34)?" vertex="1">
+          <mxGeometry x="740" y="390" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Về vị trí an toàn (M42 = 1):&lt;br&gt;xóa thử tay M22–M24;&lt;br&gt;nguồn nâng (M208) rồi chặn RA (xóa M221);&lt;br&gt;chặn RA (M204) → M42 = 0" vertex="1">
+          <mxGeometry x="730" y="510" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="rhet" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Xong Reset" vertex="1">
+          <mxGeometry x="1020" y="405" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g0" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Giữ X2 ≥ 3 s khi DỪNG (T0)" vertex="1">
+          <mxGeometry x="730" y="670" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Xóa cờ có pallet M384&lt;br&gt;+ XÁC NHẬN GỐC cấp phôi M37&lt;br&gt;(đã gỡ pallet và chỉnh đĩa về gốc bằng tay)" vertex="1">
+          <mxGeometry x="730" y="770" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ghi" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Ghi chú&lt;/b&gt;&lt;br&gt;• Đang chạy (M33) = Tự động hoặc Dừng cuối chu kỳ → đèn xanh Y6.&lt;br&gt;• Giao diện giữ M10 làm KHÓA nút Start trên tủ: M10 = 1 chỉ khi giao diện ở AUTO và đủ điều kiện (không lỗi, có gốc, không cờ pallet) hoặc PLC đang chạy; ở MANUAL M10 = 0 → X1 bị bỏ qua.&lt;br&gt;• Dừng cuối chu kỳ: chờ lấy pallet (M384 = 0) rồi mới về Dừng.&lt;br&gt;• Mất gốc (M37 = 0) khi: cấp điện lại, dừng giữa lúc đẩy, lỗi cấp phôi → chỉnh tay + giữ Reset 3 s." vertex="1">
+          <mxGeometry x="690" y="890" width="440" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="canh0" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="bd" target="dung">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="dung" target="d_start">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_start" target="dung">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d_start" target="d_dk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_dk" target="boqua">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d_dk" target="d_goc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh6" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_goc" target="boqua">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh7" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="boqua" target="dung">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh8" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d_goc" target="auto">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh9" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="auto" target="som">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh10" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="auto" target="d_loi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh11" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Có" edge="1" source="d_loi" target="loi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh12" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_loi" target="d_stop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh13" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Có" edge="1" source="d_stop" target="stop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh14" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_stop" target="d_mat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh15" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_mat" target="auto">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh16" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d_mat" target="dck">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh17" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="dck" target="d_ban">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh18" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Có (chờ lấy pallet)" edge="1" source="d_ban" target="dck">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh19" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Không" edge="1" source="d_ban" target="ve_dung">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh20" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="loi" target="dung">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh21" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="stop" target="dung">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh22" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="r0" target="r1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh23" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="r1" target="rno">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh24" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="r1" target="r2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh25" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="r2" target="r3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh26" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="r3" target="r4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh27" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="r3" target="rhet">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh28" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="g0" target="g1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="3. M2 – Bộ cấp phôi" id="trang3">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2339" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="M2 – BỘ CẤP PHÔI (động cơ bước, PLSY Y0) – không còn cảm biến cửa ra" vertex="1">
+          <mxGeometry x="40" y="10" width="800" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="nghi" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="NGHỈ (M105)" vertex="1">
+          <mxGeometry x="100" y="60" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Tự động (M35), PC yêu cầu (M16),&lt;br&gt;chưa có pallet (M384 = 0),&lt;br&gt;có gốc (M38)?" vertex="1">
+          <mxGeometry x="60" y="160" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="d1b" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Hoặc cờ cấp tay M104?&lt;br&gt;(PC M25 khi Dừng, không lỗi,&lt;br&gt;băng không chạy)" vertex="1">
+          <mxGeometry x="380" y="160" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="boqua" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Bỏ yêu cầu&lt;br&gt;(PLC tự xóa M16 / M25)" vertex="1">
+          <mxGeometry x="680" y="185" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="ĐẨY (M102 – một lệnh SET duy nhất):&lt;br&gt;PLSY K1000 Hz, K1600 xung → Y0&lt;br&gt;(cần X0 = 1, không lỗi M30)" vertex="1">
+          <mxGeometry x="60" y="320" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Phát đủ 1600 xung?&lt;br&gt;(M8029; chưa đủ thì chờ)" vertex="1">
+          <mxGeometry x="80" y="450" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="kt" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="ỔN ĐỊNH (M103): chờ 0,5 s (T2)" vertex="1">
+          <mxGeometry x="80" y="590" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ok" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Cấp xong (M101) → bật cờ có pallet M384;&lt;br&gt;xóa M103, M104" vertex="1">
+          <mxGeometry x="70" y="690" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ghi" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Ghi chú&lt;/b&gt;&lt;br&gt;• Không có cảm biến gốc / cửa ra: mỗi lần cấp 1600 xung = 1 vòng, tin THEO SỐ XUNG. Pallet không tới B1 thì lỗi D1 = 1 (băng → B1 quá 20 s).&lt;br&gt;• Rời Tự động / lỗi / E-Stop giữa lúc Đẩy hoặc Ổn định (trừ cấp tay khi Dừng) → hủy, MẤT GỐC M37.&lt;br&gt;• M2 bận (M39) = Đẩy hoặc Ổn định → trạm không nhận lệnh.&lt;br&gt;• v12: không còn lỗi phát xung quá lâu – PC chờ cờ pallet tối đa 15 s; PCB không tới B1 → D1 = 1.&lt;br&gt;• v10: cấp tay chỉ bật cờ M104, rung 'Bắt đầu đẩy' gộp tự động OR cấp tay → hết lỗi GX Works2 C9300 double-coil M102.&lt;br&gt;• Động cơ bước quay một chiều: Y1 (DIR) không dùng." vertex="1">
+          <mxGeometry x="680" y="300" width="380" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="canh0" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="nghi" target="d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d1" target="d1b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d1b" target="boqua">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="boqua" target="nghi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d1" target="day">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="Có" edge="1" source="d1b" target="day">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh6" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="day" target="d3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh7" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d3" target="kt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh8" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="kt" target="ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh9" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="về Nghỉ" edge="1" source="ok" target="nghi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="4. M3 – Trạm kiểm tra (PC ra lệnh)" id="trang4">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2339" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="M3 – TRẠM KIỂM TRA: GIAO DIỆN (PC) RA LỆNH TỪNG BƯỚC, PLC THỰC HIỆN (1 pallet)" vertex="1">
+          <mxGeometry x="40" y="10" width="950" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bd" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Có pallet trên băng (M384 = 1),&lt;br&gt;máy đang chạy; chặn đang RA (mặc định)" vertex="1">
+          <mxGeometry x="340" y="60" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pc1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="PC gửi M17&lt;br&gt;(băng tới B1)" vertex="1">
+          <mxGeometry x="40" y="150" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="h1" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Hợp lệ (M49)?&lt;br&gt;có pallet, băng chưa có lệnh,&lt;br&gt;nguồn nâng (M208)" vertex="1">
+          <mxGeometry x="340" y="140" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Lỗi D1 = 4: lệnh sai điều kiện (M218)&lt;br&gt;→ D0 = 2, dừng" vertex="1">
+          <mxGeometry x="680" y="165" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Đóng chặn (xóa M221 → chặn RA, Y3 = 0);&lt;br&gt;chặn RA (M204) → băng chạy (M220 → Y2)" vertex="1">
+          <mxGeometry x="340" y="290" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="B1 thấy PCB (M202)?&lt;br&gt;X4 THƯỜNG ĐÓNG: X4 = 0" vertex="1">
+          <mxGeometry x="350" y="400" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Băng chạy quá 20 s?&lt;br&gt;(T8)" vertex="1">
+          <mxGeometry x="700" y="405" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Lỗi D1 = 1: băng → B1 quá giờ" vertex="1">
+          <mxGeometry x="700" y="525" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Chạy thêm 2 s (T9) cho PCB tì sát chặn;&lt;br&gt;băng dừng; báo PC tới trạm (M45)" vertex="1">
+          <mxGeometry x="340" y="525" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pc2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Kiểm tra NGOẠI QUAN&lt;br&gt;(người bấm trên giao diện;&lt;br&gt;sau này Raspberry Pi)" vertex="1">
+          <mxGeometry x="40" y="520" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Ngoại quan đạt?" vertex="1">
+          <mxGeometry x="50" y="640" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pc3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="PC giữ M19 = 1 (hạ nguồn;&lt;br&gt;hợp lệ M52: PCB ở B1, chặn RA,&lt;br&gt;băng không có lệnh)" vertex="1">
+          <mxGeometry x="40" y="760" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Hạ xi lanh nguồn (M214 → Y4), cấp nguồn PCB;&lt;br&gt;băng chạy sớm bị hủy; sau ~1 s báo M47" vertex="1">
+          <mxGeometry x="340" y="765" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pc4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Kiểm tra CHỨC NĂNG&lt;br&gt;Đạt / Lỗi 2&lt;br&gt;(quá giờ giao diện tính Lỗi 2)" vertex="1">
+          <mxGeometry x="40" y="880" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pc5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="PC: M19 = 0 rồi gửi M20&lt;br&gt;(hợp lệ M51: băng không có lệnh)" vertex="1">
+          <mxGeometry x="40" y="1000" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Nguồn nâng; THẢ chặn (M221 → Y3 có điện);&lt;br&gt;sau ~1 s báo M48 (chặn đã thả, nguồn nâng)" vertex="1">
+          <mxGeometry x="340" y="1005" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pc6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="PC gửi M18 (băng tới B2;&lt;br&gt;hợp lệ M50: chặn thả M205, nguồn nâng)" vertex="1">
+          <mxGeometry x="40" y="1120" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Băng chạy (M220 → Y2)" vertex="1">
+          <mxGeometry x="340" y="1125" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="d6" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="B2 thấy PCB (M209)?" vertex="1">
+          <mxGeometry x="360" y="1220" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="t6" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Băng chạy quá 20 s?&lt;br&gt;(T8)" vertex="1">
+          <mxGeometry x="700" y="1220" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Lỗi D1 = 2: băng → B2 quá giờ" vertex="1">
+          <mxGeometry x="700" y="1340" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Băng dừng; ĐÓNG chặn lại (xóa M221 → RA);&lt;br&gt;báo PC tới vị trí gắp (M46)" vertex="1">
+          <mxGeometry x="340" y="1340" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pc7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Người lấy pallet ở B2&lt;br&gt;(sau này robot);&lt;br&gt;PC gửi M21" vertex="1">
+          <mxGeometry x="40" y="1335" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Xóa cờ pallet M384 → PC được&lt;br&gt;yêu cầu cấp pallet mới (M16)" vertex="1">
+          <mxGeometry x="340" y="1460" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ghi" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Lỗi trạm (D0 = 2, mã phụ D1) và an toàn&lt;/b&gt;&lt;br&gt;• Mất nhịp: M10 = 1 mà 5 s không có M14 (T3) → xóa M10, D1 = 3.&lt;br&gt;• PC gửi M15 (báo lỗi / dừng ngay) → D1 = 5.&lt;br&gt;• Khi có lỗi: băng dừng, hủy lệnh hạ, nguồn nâng, chặn GIỮ NGUYÊN.&lt;br&gt;• E-Stop (X0 = 0): mọi ngõ ra tắt → chặn RA (van 5/2 một cuộn không điện), nguồn nâng.&lt;br&gt;• Nút Stop X5: hủy lệnh băng, nâng nguồn, giữ chặn, không chốt lỗi.&lt;br&gt;• Vị trí chặn / nguồn là ƯỚC LƯỢNG theo thời gian (T4–T7 = 1 s), không có công tắc hành trình.&lt;br&gt;• Đứt dây B1 (X4 = 0) → PLC hiểu có PCB → băng dừng ở B1 (hướng an toàn)." vertex="1">
+          <mxGeometry x="680" y="640" width="340" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="canh0" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="bd" target="pc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="pc1" target="h1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="h1" target="e8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="h1" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="p1" target="d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d1" target="t1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh6" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Không" edge="1" source="t1" target="d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh7" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="t1" target="e1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh8" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh9" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="p2" target="pc2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh10" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="pc2" target="d2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh11" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Đạt" edge="1" source="d2" target="pc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh12" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="pc3" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh13" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="p3" target="pc4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh14" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="pc4" target="pc5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh15" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="LỖI 1&lt;br&gt;(không cấp nguồn)" edge="1" source="d2" target="pc5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh16" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="pc5" target="p5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh17" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="p5" target="pc6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh18" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="pc6" target="p6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh19" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="p6" target="d6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh20" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không" edge="1" source="d6" target="t6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh21" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Không" edge="1" source="t6" target="d6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh22" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="t6" target="e6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh23" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="d6" target="p7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh24" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="p7" target="pc7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh25" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="" edge="1" source="pc7" target="p8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh26" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="pallet tiếp theo" edge="1" source="p8" target="bd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="5. Giao diện vận hành (PC)" id="trang5">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2339" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="GIAO DIỆN VẬN HÀNH (Truyen_thong\thu_bo_phan.py) – CHẾ ĐỘ AUTO" vertex="1">
+          <mxGeometry x="40" y="10" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bd" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Kết nối PLC (COM1–COM10)&lt;br&gt;nhịp M14 mỗi 0,5 s" vertex="1">
+          <mxGeometry x="260" y="60" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="che" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Chế độ?" vertex="1">
+          <mxGeometry x="300" y="150" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="man" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="MANUAL: M10 = 0 (khóa Start trên tủ);&lt;br&gt;băng, cấp 1 PCB, chặn, nguồn&lt;br&gt;(chỉ khi PLC Dừng, không lỗi) – M22–M25" vertex="1">
+          <mxGeometry x="560" y="150" width="280" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="san" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="AUTO, đủ điều kiện (không lỗi, có gốc,&lt;br&gt;không cờ pallet) → M10 = 1" vertex="1">
+          <mxGeometry x="260" y="270" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="st" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="Bấm START&lt;br&gt;(trên giao diện → M12, hoặc X1 trên tủ)" vertex="1">
+          <mxGeometry x="260" y="360" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="1. PLC vào Tự động, băng chạy ngay" vertex="1">
+          <mxGeometry x="260" y="450" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="2. Cấp phôi: M16 → chờ cờ pallet (M41)" vertex="1">
+          <mxGeometry x="260" y="530" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="3. Băng tới B1: M17 → chờ M45 (+2 s)" vertex="1">
+          <mxGeometry x="260" y="610" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="4. Chờ kết quả NGOẠI QUAN" vertex="1">
+          <mxGeometry x="260" y="690" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="dq" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Đạt?" vertex="1">
+          <mxGeometry x="320" y="770" width="120" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="5. Hạ nguồn: M19 = 1 → chờ M47" vertex="1">
+          <mxGeometry x="260" y="870" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="6. Chờ kết quả CHỨC NĂNG&lt;br&gt;(Đạt / Lỗi 2; quá N s → Lỗi 2)" vertex="1">
+          <mxGeometry x="260" y="950" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="7. M19 = 0; thả chặn M20 → chờ M48" vertex="1">
+          <mxGeometry x="260" y="1040" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="8. Băng tới B2: M18 → chờ M46" vertex="1">
+          <mxGeometry x="260" y="1120" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" value="9. Chờ người lấy pallet ở B2" vertex="1">
+          <mxGeometry x="260" y="1200" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="10. Xóa cờ: M21 → đếm Đạt / Lỗi 1 / Lỗi 2" vertex="1">
+          <mxGeometry x="260" y="1280" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="dstop" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Đã bấm STOP&lt;br&gt;trên giao diện?" vertex="1">
+          <mxGeometry x="290" y="1360" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ve" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="M11 = 1 → PLC về Dừng (đèn vàng)" vertex="1">
+          <mxGeometry x="260" y="1490" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Nút trên tủ và an toàn&lt;/b&gt;&lt;br&gt;• START X1: chỉ nhận khi giao diện ở AUTO và đủ điều kiện (M10 = 1); giao diện tự chạy các bước như bấm START trên màn hình.&lt;br&gt;• STOP X5: dừng NGAY ở bất kỳ bước nào; giao diện kết thúc chu trình (không báo lỗi). PCB còn trên băng: lấy ra, bấm 'Xóa cờ pallet'.&lt;br&gt;• STOP trên giao diện: dừng sau khi xong PCB hiện tại.&lt;br&gt;• RESET X2 / nút RESET: xóa lỗi; giữ 3 s khi Dừng = xác nhận gốc cấp phôi.&lt;br&gt;• E-Stop / lỗi PLC ở bất kỳ bước nào → chuỗi dừng, tô đỏ bước lỗi, chờ RESET.&lt;br&gt;• Kết quả Đạt / Lỗi chỉ nhận đúng bước đang chờ (May.dat_ket_qua; sau này gắn tin từ Raspberry Pi).&lt;br&gt;• Đóng cửa sổ / Ngắt khi đang chạy: hỏi xác nhận → M11 = 1, xóa M22–M24, M19 = 0, M10 = 0 (PLC không báo mất nhịp)." vertex="1">
+          <mxGeometry x="600" y="360" width="420" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="canh0" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="bd" target="che">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="MANUAL" edge="1" source="che" target="man">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="AUTO" edge="1" source="che" target="san">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="san" target="st">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="st" target="s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh6" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh7" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh8" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s4" target="dq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh9" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Đạt" edge="1" source="dq" target="s5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh10" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="LỖI 1" edge="1" source="dq" target="s7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh11" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s5" target="s6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh12" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s6" target="s7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh13" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s7" target="s8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh14" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s8" target="s9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh15" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s9" target="s10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh16" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="s10" target="dstop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh17" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Không – PCB tiếp" edge="1" source="dstop" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="canh18" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Có" edge="1" source="dstop" target="ve">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="6. Mã lỗi, ngõ vào, ngõ ra" id="trang6">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2339" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="MÃ LỖI (D0, D1), NGÕ VÀO, NGÕ RA, BIT CẤU HÌNH – v12" vertex="1">
+          <mxGeometry x="40" y="10" width="800" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b0" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" value="&lt;b&gt;D0 – mã lỗi chính&lt;/b&gt; (Reset X2/M13 xóa khi X0 = 1)&lt;br&gt;&lt;table style='border-collapse:collapse'&gt;&lt;tr&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;D0&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ý nghĩa&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Bit&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ưu tiên cùng lúc&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;E-Stop đang nhấn (X0 = 0)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M31&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;cao nhất&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Lỗi trạm kiểm tra – xem D1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M200&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry x="40" y="60" width="560" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" value="&lt;b&gt;D1 – mã phụ khi D0 = 2&lt;/b&gt; (mã nhỏ ưu tiên khi xảy ra cùng lúc)&lt;br&gt;&lt;table style='border-collapse:collapse'&gt;&lt;tr&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;D1&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ý nghĩa&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Bit&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Băng chạy tới B1 quá 20 s&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M215&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Băng chạy tới B2 quá 20 s&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M216&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;3&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Mất nhịp PC 5 s&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M217&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;4&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Lệnh PC sai điều kiện / thứ tự&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M218&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;5&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;PC báo lỗi (M15)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M219&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry x="40" y="220" width="560" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="bx" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" value="&lt;b&gt;Ngõ vào&lt;/b&gt;&lt;br&gt;&lt;table style='border-collapse:collapse'&gt;&lt;tr&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ngõ vào&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ý nghĩa&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X0&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Dừng khẩn: tiếp điểm NO (2–6) của KA1 (1 = bình thường)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Nút Start trên tủ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Nút Reset (giữ 3 s khi Dừng = xác nhận gốc)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X3&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Dự phòng (v9 bỏ lỗi biến tần)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X4&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;B1 trạm camera – THƯỜNG ĐÓNG: 0 = có PCB (đảo: M400)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X5&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Nút Stop trên tủ (dừng ngay)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;X11&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;B2 vị trí gắp (đảo: M401)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry x="40" y="440" width="560" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" value="&lt;b&gt;Ngõ ra&lt;/b&gt; (Y0–Y4 đều cần X0 = 1; nút dừng khẩn còn cắt nguồn qua KA1)&lt;br&gt;&lt;table style='border-collapse:collapse'&gt;&lt;tr&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ngõ ra&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Thiết bị&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Bật khi&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y0&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Xung PUL driver bước (PLSY)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đang Đẩy (M102), X0 = 1, không lỗi&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;DIR driver bước&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Không dùng (quay một chiều)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Chạy băng (biến tần)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Lệnh băng M220, chạy sớm M222 (không khi hạ nguồn), thử tay M22 khi Dừng; X0 = 1, không lỗi&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y3&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Van chặn YV1 (5/2, 1 cuộn)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;CÓ ĐIỆN = THẢ chặn: M221 (tự động) hoặc thử tay M23; không điện = chặn RA&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y4&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Van nguồn PCB YV2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;CÓ ĐIỆN = HẠ: lệnh hạ M214 hoặc thử tay M24 (không khi có lệnh băng), không lỗi&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y5&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đèn VÀNG&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Dừng (M34), không lỗi&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y6&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đèn XANH&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đang chạy M33 (Tự động / Dừng cuối chu kỳ)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Y7&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đèn ĐỎ&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Có lỗi chốt M30&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry x="640" y="60" width="640" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" value="&lt;b&gt;Bit cấu hình (GIỮ khi mất điện – kiểm bằng GX Works2 Device Monitor)&lt;/b&gt;&lt;br&gt;&lt;table style='border-collapse:collapse'&gt;&lt;tr&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Bit&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ý nghĩa&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Máy hiện tại&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M400&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đảo B1: 0 = thường đóng (máy thật)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M401&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Đảo B2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M404&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Bỏ kiểm nhịp PC (chỉ để thử)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;0&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry x="640" y="420" width="640" height="190" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

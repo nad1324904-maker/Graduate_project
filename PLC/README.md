@@ -14,6 +14,8 @@ PC nối với PLC qua cổng lập trình (RS422, bộ chuyển USB–RS422 →
 | `fx0n_pc.py` | Thư viện giao tiếp FX0N qua cổng lập trình: đọc bit/thanh ghi, ghi bit, đọc nhiều bit một lần (`read_many`) |
 | `fx0n_sim.py` | PLC giả lập để thử giao diện không cần máy. Cần thêm bộ thông dịch `plc.py`, `sim.py` (chưa có trên repo) |
 | `thu_bo_phan.py` | Giao diện vận hành băng tải: chạy AUTO, nhập kết quả Đạt / Lỗi, điều khiển tay từng bộ phận |
+| `ban_ve_dien/So_do_dien_FX0N_TCVN.qet` | Bản vẽ điện theo tủ thật (QElectroTech, 9 tờ: danh mục, chú giải + I/O, nguồn, dừng khẩn + van, ngõ vào, ngõ ra, động lực, nguồn robot, sơ đồ tổng thể A3). Ký hiệu riêng đã nhúng trong file |
+| `luu_do/Luu_do_PLC_v12.drawio` | Lưu đồ chương trình PLC v12 và giao diện vận hành (mở bằng draw.io, 6 trang) |
 
 Chạy giao diện: `pip install customtkinter pyserial`, rồi `python thu_bo_phan.py`, chọn cổng COM, bấm **Kết nối PLC**.
 Mỗi lúc chỉ **một** chương trình được dùng cổng COM, nên phải đóng GX Works2 trước.
