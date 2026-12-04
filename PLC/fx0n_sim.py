@@ -46,6 +46,8 @@ class SimFX:
         return self.s.p.g(name)      # plc.norm doi X13 (bat phan) -> chi so ben trong
 
     def read_bytes(self, addr, count):
+        if not 1 <= count <= P.MAX_DOC:                  # giong PLC that: moi lenh doc toi da 64 byte
+            raise ValueError(f"Moi lenh doc toi da {P.MAX_DOC} byte (xin {count})")
         out = []
         with self.lock:
             for a in range(addr, addr + count):

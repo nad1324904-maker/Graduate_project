@@ -106,6 +106,8 @@ class FX:
         return binascii.unhexlify(data_hex)
 
     def read_bytes(self, addr: int, count: int) -> bytes:
+        if not 1 <= count <= MAX_DOC:
+            raise ValueError(f"Moi lenh doc toi da {MAX_DOC} byte (xin {count})")
         r = self._cmd(CMD_READ, struct.pack(">HB", addr, count))
         if len(r) != count:
             raise ValueError("So byte tra ve khong dung")
@@ -135,11 +137,14 @@ class FX:
         self._cmd(CMD_FORCE_ON if value else CMD_FORCE_OFF, struct.pack("<H", force_addr(name)))
 
 
-def _runs(addrs):
-    """Gom cac dia chi byte thanh doan lien nhau [(dau, so_byte)]."""
+MAX_DOC = 64                    # FX0N: toi da 64 byte moi lenh doc (truong so byte cua giao thuc chi 1 byte)
+
+
+def _runs(addrs, toi_da=MAX_DOC):
+    """Gom cac dia chi byte thanh doan lien nhau [(dau, so_byte)], moi doan <= toi_da byte."""
     out = []
     for a in sorted(set(addrs)):
-        if out and a == out[-1][0] + out[-1][1]:
+        if out and a == out[-1][0] + out[-1][1] and out[-1][1] < toi_da:
             out[-1][1] += 1
         else:
             out.append([a, 1])
@@ -157,13 +162,14 @@ def read_many(fx, bits, words=()):
         a, i = bit_image_addr(b)
         vb[b] = cache[a] >> i & 1
     vw = {}
-    nums = sorted(parse_name(w)[1] for w in words)
-    if nums:
-        lo, hi = nums[0], nums[-1]          # D0-D3 lien nhau: 1 lenh doc
-        raw = fx.read_bytes(DATA["D"] + lo * 2, (hi - lo + 1) * 2)
-        for w in words:
-            k = parse_name(w)[1] - lo
-            vw[w] = struct.unpack("<h", raw[k * 2:k * 2 + 2])[0]
+    # thanh ghi D: gom doan lien nhau (vd D0-D1 va D200-D201 la 2 lenh doc), KHONG doc lien tu D0 toi D201
+    dw = {}
+    for a, n in _runs(DATA["D"] + parse_name(w)[1] * 2 + k for w in words for k in (0, 1)):
+        for k, v in enumerate(fx.read_bytes(a, n)):
+            dw[a + k] = v
+    for w in words:
+        a = DATA["D"] + parse_name(w)[1] * 2
+        vw[w] = struct.unpack("<h", bytes((dw[a], dw[a + 1])))[0]
     return vb, vw
 
 
