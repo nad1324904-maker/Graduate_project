@@ -39,6 +39,9 @@ class ProgramMixin:
         ctk.CTkButton(top_row, text="🗑", width=28, height=28, corner_radius=6,
                       fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER, font=("Segoe UI", 12),
                       command=self._on_delete_program).pack(side="left", padx=2)
+        ctk.CTkButton(top_row, text="Duplicate", width=76, height=28, corner_radius=6,
+                      fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER, font=("Segoe UI", 11),
+                      command=self._on_duplicate_program).pack(side="left", padx=2)
 
         desc_row = ctk.CTkFrame(body, fg_color="transparent")
         desc_row.pack(fill="x", pady=(0, 10))
@@ -144,6 +147,78 @@ class ProgramMixin:
             self._select_program(name)
         except ProgramError as e:
             self._log(str(e), "ERROR")
+
+    def _on_duplicate_program(self):
+        """Chép chương trình đang chọn sang tên mới; tùy chọn đổi Point của các Step MOVE (vd Dat → Loi1)."""
+        src = self.selected_program
+        if not src or not self.program_store.exists(src):
+            self._log("Chưa chọn chương trình nào để Duplicate.", "WARN")
+            return
+        used = []                                           # Point mà chương trình nguồn dùng (giữ thứ tự)
+        for s in self.program_store.get(src)["steps"]:
+            if s["type"] == "MOVE" and s["point"] not in used:
+                used.append(s["point"])
+        points = self.point_store.list_names()
+        keep = "(không đổi)"
+        name = f"{src} (copy)"
+        n = 2
+        while self.program_store.exists(name):
+            name = f"{src} (copy {n})"
+            n += 1
+
+        win = ctk.CTkToplevel(self.winfo_toplevel())
+        win.title("Duplicate chương trình")
+        win.resizable(False, False)
+        win.transient(self.winfo_toplevel())
+        body = ctk.CTkFrame(win, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=16, pady=14)
+        ctk.CTkLabel(body, text=f"Chép '{src}' ({len(self.program_store.get(src)['steps'])} step)",
+                     font=("Segoe UI Semibold", 13)).pack(anchor="w")
+        ctk.CTkLabel(body, text="Tên mới:", font=("Segoe UI", 11), text_color=COL_TEXT_DIM).pack(anchor="w", pady=(10, 2))
+        name_entry = ctk.CTkEntry(body, fg_color=COL_INPUT, height=30, border_width=0, width=320)
+        name_entry.insert(0, name)
+        name_entry.pack(fill="x")
+        ctk.CTkLabel(body, text="Đổi Point khi chép (không bắt buộc):", font=("Segoe UI", 11),
+                     text_color=COL_TEXT_DIM).pack(anchor="w", pady=(12, 2))
+        pairs = []
+        for _ in range(3):
+            r = ctk.CTkFrame(body, fg_color="transparent")
+            r.pack(fill="x", pady=2)
+            a = ctk.CTkOptionMenu(r, values=[keep] + used, width=140, height=28, fg_color=COL_INPUT,
+                                  button_color=COL_BTN_DARK, button_hover_color=COL_BTN_DARK_HOVER)
+            a.set(keep)
+            a.pack(side="left")
+            ctk.CTkLabel(r, text="→", width=30).pack(side="left")
+            b = ctk.CTkOptionMenu(r, values=points or ["(chưa có Point)"], width=140, height=28, fg_color=COL_INPUT,
+                                  button_color=COL_BTN_DARK, button_hover_color=COL_BTN_DARK_HOVER)
+            b.pack(side="left")
+            pairs.append((a, b))
+
+        def do():
+            point_map = {}
+            for a, b in pairs:
+                if a.get() != keep and b.get() in points:
+                    point_map[a.get()] = b.get()
+            new = name_entry.get().strip()
+            try:
+                changed = self.program_store.duplicate(src, new, point_map)
+            except ProgramError as e:
+                self._log(str(e), "ERROR")
+                return
+            win.destroy()
+            how = ", ".join(f"{k} → {v}" for k, v in point_map.items())
+            self._log(f"Đã Duplicate '{src}' → '{new}'" + (f" (đổi Point {how}: {changed} step MOVE)." if how else "."),
+                      "OK")
+            self._select_program(new)
+
+        btns = ctk.CTkFrame(body, fg_color="transparent")
+        btns.pack(fill="x", pady=(14, 0))
+        ctk.CTkButton(btns, text="Hủy", width=80, height=30, fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
+                      command=win.destroy).pack(side="right")
+        ctk.CTkButton(btns, text="Duplicate", width=100, height=30, fg_color=COL_ACCENT,
+                      hover_color=COL_ACCENT_HOVER, command=do).pack(side="right", padx=(0, 6))
+        win.after(100, lambda: (win.grab_set(), name_entry.focus_set()))
+        self._dup_win = win                                  # để test / không bị thu gom
 
     def _on_delete_program(self):
         if not self.selected_program:

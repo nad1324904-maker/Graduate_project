@@ -118,6 +118,27 @@ class ProgramStore:
         self.programs[name] = {"description": description, "steps": []}
         self._save()
 
+    def duplicate(self, src, new_name, point_map=None):
+        """Chép chương trình src sang tên mới (giữ nguyên mọi Step). point_map {point cũ: point mới}: đổi Point của
+        các Step MOVE khi chép (vd {"Dat": "Loi1", "Upper Dat": "Upper Loi1"}). Trả số Step MOVE đã đổi Point."""
+        self._require(src)
+        new_name = new_name.strip()
+        if not new_name:
+            raise ProgramError("Tên chương trình không được để trống.")
+        if new_name in self.programs:
+            raise ProgramError(f"Chương trình '{new_name}' đã tồn tại.")
+        point_map = {k: v for k, v in (point_map or {}).items() if k and v and k != v}
+        steps, changed = [], 0
+        for step in self.programs[src]["steps"]:
+            step = dict(step)
+            if step["type"] == "MOVE" and step["point"] in point_map:
+                step["point"] = point_map[step["point"]]
+                changed += 1
+            steps.append(step)
+        self.programs[new_name] = {"description": self.programs[src]["description"], "steps": steps}
+        self._save()
+        return changed
+
     def delete(self, name):
         if name not in self.programs:
             raise ProgramError(f"Chương trình '{name}' không tồn tại.")
