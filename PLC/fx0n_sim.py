@@ -1,5 +1,5 @@
 """
-fx0n_sim.py - PLC FX0N gia lap (mac dinh chuong trinh v12) cho thu_bo_phan.py.
+fx0n_sim.py - PLC FX0N gia lap (mac dinh chuong trinh v13) cho thu_bo_phan.py.
 Chuong trinh v6, v7 (ten file co "_v6"/"_v7"): X5 la nut Stop, robot gap xong la M21 (v4/v5: M201).
 v8 tro di: may gia lap nhu may that - van chan khong dien = chan RA (vstop_inv).
 Them (01/12): lay_pallet_b2() = nguoi lay pallet o vi tri gap; giu_reset(giay) = giu nut Reset (xac nhan goc).
@@ -13,7 +13,7 @@ import os, re, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 KT = os.path.join(ROOT, "FX0N", "kiem_thu_v4")
-PROGRAM = os.path.join(ROOT, "FX0N", "M1M2M3_FX0N_v12.csv")
+PROGRAM = os.path.join(ROOT, "FX0N", "M1M2M3_FX0N_v13.csv")
 sys.path.insert(0, KT)
 import plc, sim                      # noqa: E402  (tu kiem_thu_v4)
 import fx0n_pc as P                  # noqa: E402
@@ -80,6 +80,13 @@ class SimFX:
             self.s.wr(name, 1 if value else 0)
             if name == self.robot_done and value:        # robot lay pallet khoi vi tri gap
                 self.s.pallets = [x for x in self.s.pallets if x < 700]
+
+    def write_word(self, name, value):
+        t, num = P.parse_name(name)
+        if t != "D":
+            raise ValueError("write_word chi ghi thanh ghi D")
+        with self.lock:
+            self.s.p.reg[f"D{num}"] = int(value)
 
     def close(self):
         self.running = False

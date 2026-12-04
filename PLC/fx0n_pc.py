@@ -119,6 +119,15 @@ class FX:
         t, num = parse_name(name)
         return struct.unpack("<h", self.read_bytes(DATA[t] + num * 2, 2))[0]
 
+    def write_word(self, name: str, value: int):
+        """Ghi 1 thanh ghi D (16 bit co dau), vd write_word('D200', 30). Dung lenh ghi (CMD 1), byte thap truoc."""
+        t, num = parse_name(name)
+        if t != "D":
+            raise ValueError("write_word chi ghi thanh ghi D")
+        if not -32768 <= int(value) <= 32767:
+            raise ValueError("Gia tri ngoai 16 bit")
+        self._cmd(CMD_WRITE, struct.pack(">HB", DATA["D"] + num * 2, 2) + struct.pack("<h", int(value)))
+
     def write_bit(self, name: str, value: bool):
         t, _ = parse_name(name)
         if t not in WRITABLE:

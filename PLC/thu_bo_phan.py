@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Giao diện VẬN HÀNH băng tải kiểm tra PCB – PLC FX0N-40MT, chương trình M1M2M3_FX0N_v12.
+"""Giao diện VẬN HÀNH băng tải kiểm tra PCB – PLC FX0N-40MT, chương trình M1M2M3_FX0N_v13.
 
 AUTO (vận hành): START → băng chạy ngay → cấp PCB → băng tới B1 (+2 s) → CHỜ KẾT QUẢ NGOẠI QUAN:
      ĐẠT  → hạ xi lanh cấp nguồn → CHỜ KẾT QUẢ CHỨC NĂNG (Đạt / Lỗi 2, có giới hạn giờ) → nâng nguồn
@@ -12,10 +12,10 @@ NÚT TRÊN TỦ: START X1 = chạy chu trình (chỉ khi đang ở AUTO và đ�
 
 Kiến trúc: MỘT luồng PLC giữ kết nối, đọc trạng thái theo khối, gửi nhịp PC và thực hiện lệnh từ hàng đợi.
 Nút bấm chỉ đẩy lệnh vào hàng đợi → cửa sổ không bao giờ đơ. Mọi thao tác đi qua bit lệnh của PLC (không ép Y).
-Địa chỉ lấy từ dia_chi_v12.py. B1 (X4) là cảm biến THƯỜNG ĐÓNG – PLC v10–v12 tự xử lý (M202 = có PCB). Chặn MẶC ĐỊNH RA (van không điện); M23 = 1 là THẢ chặn. Đèn: vàng Y5 Dừng, xanh Y6, đỏ Y7.
+Địa chỉ lấy từ dia_chi_v13.py. B1 (X4) là cảm biến THƯỜNG ĐÓNG – PLC v10–v13 tự xử lý (M202 = có PCB). Chặn MẶC ĐỊNH RA (van không điện); M23 = 1 là THẢ chặn. Đèn: vàng Y5 Dừng, xanh Y6, đỏ Y7.
 
 Chạy:  python thu_bo_phan.py            (cần: pip install customtkinter pyserial)
-Cần cùng thư mục: fx0n_pc.py, fx0n_sim.py, dia_chi_v12.py; chế độ Giả lập cần thêm ..\\FX0N (v12.csv + kiem_thu_v4).
+Cần cùng thư mục: fx0n_pc.py, fx0n_sim.py, dia_chi_v13.py; chế độ Giả lập cần thêm ..\\FX0N (v13.csv + kiem_thu_v4).
 Mỗi lúc chỉ MỘT chương trình dùng cổng COM (đóng GX Works2 / công cụ khác trước).
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fx0n_pc as P                       # noqa: E402
-from dia_chi_v12 import A, D0_TEXT, D1_TEXT, PROGRAM   # noqa: E402
+from dia_chi_v13 import A, D0_TEXT, D1_TEXT, GIOI_HAN, PROGRAM   # noqa: E402
 
 PROGRAM_PATH = os.path.join(os.path.dirname(HERE), "FX0N", PROGRAM)
 HB_GIAY = 0.5
@@ -40,10 +40,10 @@ Y_HIEN = [("Y0", "Xung step"), ("Y2", "Băng"), ("Y3", "Thả chặn"), ("Y4", "
 TRANG_THAI = ["FAULT", "ESTOP_ACTIVE", "READY", "RUNNING", "ST_STOP", "ST_AUTO", "ST_CYCLE_STOP", "HOME_OK", "FEED_BUSY",
               "HAS_PALLET", "RETRACTING", "STOPPED_BY_BUTTON", "BELT_RUNNING", "AT_B1", "AT_B2", "CONTACT_IS_DOWN",
               "RETRACTED", "OK_BELT_B1", "OK_BELT_B2", "OK_RETRACT", "OK_CONTACT_DOWN",
-              "PC_ENABLE", "MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "EARLY_BELT", "CFG_INV_B1", "B1_SEEN",
+              "PC_ENABLE", "MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "EARLY_BELT", "CFG_INV_B1", "B1_SEEN", "FOREIGN_SEEN", "FOREIGN_PALLET",
               "FEED_PUSH", "FEED_MANUAL", "STOPPER_OUT", "STOPPER_IN", "CONTACT_LOW", "CONTACT_UP"]
 BITS = [x for x, _ in X_HIEN] + [y for y, _ in Y_HIEN] + [A[k] for k in TRANG_THAI]
-WORDS = [A["ERR_CODE"], A["ERR_SUB"]]
+WORDS = [A["ERR_CODE"], A["ERR_SUB"], A["B1_EXTRA_T"], A["BELT_TIMEOUT_T"]]
 BUOC_TU_DONG = ["Start – Tự động, băng chạy ngay", "Cấp phôi", "Băng tới B1 (+2 s)", "Chờ kết quả ngoại quan",
                 "Hạ nguồn PCB", "Chờ kết quả chức năng", "Nâng nguồn + thả chặn", "Băng tới B2", "Chờ lấy pallet ở B2",
                 "Xóa cờ pallet"]
@@ -323,6 +323,40 @@ class May:
         self.luong.gui(job, cho=cho)
         self.log("INFO", "Dừng tất cả lệnh thử riêng (M22–M24 = 0).")
 
+    # ---------------- thời gian chỉnh được (v13: D200, D201, đơn vị 0,1 s, PLC giữ khi mất điện) ----------------
+    def thoi_gian_plc(self):
+        """(chạy thêm sau B1, băng quá giờ) theo giây, đọc từ PLC; None nếu chưa đọc được."""
+        w = self.luong.words if self.luong else {}
+        a, b = w.get(A["B1_EXTRA_T"]), w.get(A["BELT_TIMEOUT_T"])
+        return (a / 10, b / 10) if a is not None and b is not None else None
+
+    def t_cho_bang(self):
+        """Giao diện chờ băng tới B1/B2 lâu hơn thời gian báo lỗi của PLC 5 s (PLC báo lỗi trước)."""
+        tg = self.thoi_gian_plc()
+        return max(30.0, (tg[1] + 5) if tg else 30.0)
+
+    def ghi_thoi_gian(self, chay_them_s, qua_gio_s):
+        """Ghi D200/D201 (chỉ khi PLC đang Dừng). Trả lý do nếu không ghi, None nếu đã gửi."""
+        if not self.da_ket_noi:
+            return "Chưa kết nối PLC"
+        if self.auto_chay or not self.b("ST_STOP"):
+            return "Chỉ ghi khi PLC đang Dừng"
+        v = {}
+        for ten, giay in (("B1_EXTRA_T", chay_them_s), ("BELT_TIMEOUT_T", qua_gio_s)):
+            lo, hi, _ = GIOI_HAN[ten]
+            k = int(round(giay * 10))
+            if not lo <= k <= hi:
+                return f"{'Chạy thêm sau B1' if ten == 'B1_EXTRA_T' else 'Băng quá giờ'}: {lo / 10:g}–{hi / 10:g} s"
+            v[ten] = k
+
+        def job(fx):
+            for ten, k in v.items():
+                fx.write_word(A[ten], k)
+        self.luong.gui(job)
+        self.log("OK", f"Ghi PLC: chạy thêm sau B1 = {v['B1_EXTRA_T'] / 10:g} s (D200), "
+                       f"băng quá giờ = {v['BELT_TIMEOUT_T'] / 10:g} s (D201).")
+        return None
+
     def dong_an_toan(self):
         """Trước khi thoát: dừng chuỗi tự động, PC Stop, xóa lệnh thử tay, tắt M10 (PLC không báo mất nhịp PC)."""
         self._dong = True
@@ -384,6 +418,8 @@ class May:
             return "Chưa xác nhận gốc cấp phôi: chỉnh đĩa về gốc, GIỮ nút RESET 3 s"
         if self.b("HAS_PALLET"):
             return "Còn cờ pallet: lấy pallet khỏi băng rồi bấm 'Xóa cờ pallet'"
+        if self.b("FOREIGN_SEEN"):
+            return "Có vật ở B1/B2 nhưng không có cờ pallet: lấy ra rồi mới START"
         return None
 
     def bat_dau_tu_dong(self, tu_tu=False):
@@ -488,7 +524,7 @@ class May:
                 self._cho(BUOC_TU_DONG[1], lambda: self.b("HAS_PALLET"), 15)
                 self._cho(BUOC_TU_DONG[2], lambda: self.b("OK_BELT_B1"), 5)
                 self._xung("BELT_B1", cho=True)
-                self._cho(BUOC_TU_DONG[2], lambda: self.b("AT_B1"), 30)
+                self._cho(BUOC_TU_DONG[2], lambda: self.b("AT_B1"), self.t_cho_bang())
                 self.log("INFO", "PCB ở trạm camera: chờ kết quả NGOẠI QUAN (Đạt / Lỗi 1).")
                 kq = self._cho_kq(BUOC_TU_DONG[3], "ngoai_quan")
                 if kq == "OK":
@@ -509,7 +545,7 @@ class May:
                 self._cho(BUOC_TU_DONG[6], lambda: self.b("RETRACTED"), 5)
                 self._cho(BUOC_TU_DONG[7], lambda: self.b("OK_BELT_B2"), 5)
                 self._xung("BELT_B2", cho=True)
-                self._cho(BUOC_TU_DONG[7], lambda: self.b("AT_B2"), 30)
+                self._cho(BUOC_TU_DONG[7], lambda: self.b("AT_B2"), self.t_cho_bang())
                 self.log("INFO", f"Pallet ở B2 ({KQ_TEN[kq]}): chờ người lấy pallet ra.")
                 if self.gia_lap and self.tu_lay_pallet and hasattr(self.fx, "lay_pallet_b2"):
                     time.sleep(1.0)
@@ -797,10 +833,22 @@ class UI:
         self.b_ng.grid(row=0, column=1, sticky="ew", padx=(3, 0))
         self.l_dem = ctk.CTkLabel(kq, text="", font=self.F(12), text_color=C["text"], anchor="w")
         self.l_dem.pack(fill="x", padx=10, pady=(0, 8))
-        ctk.CTkLabel(f, text="Ngoại quan ĐẠT → cấp nguồn, chờ kết quả chức năng (Đạt / Lỗi 2; quá giờ tính Lỗi 2). "
-                     "LỖI 1 → không cấp nguồn, thả PCB đi qua. Mọi PCB đều tới B2 chờ người lấy. STOP: dừng sau PCB hiện tại. "
-                     "Nút trên tủ: START chạy chu trình, STOP dừng ngay, RESET xóa lỗi. Ở MANUAL nút START bị khóa.",
-                     font=self.F(11), text_color=C["dis"], wraplength=340, justify="left", anchor="w").pack(fill="x", pady=(4, 0))
+        ctk.CTkLabel(f, text="LỖI 1: thả PCB, không cấp nguồn · chờ bước 2 quá giờ tính Lỗi 2 · nút tủ: START chạy, "
+                     "STOP dừng ngay, RESET xóa lỗi (ở MANUAL START bị khóa).",
+                     font=self.F(11), text_color=C["dis"], wraplength=380, justify="left", anchor="w").pack(fill="x", pady=(4, 0))
+        # --- cài đặt thời gian (v13: lưu trong PLC D200/D201) – một hàng cho gọn ---
+        self._sec(f, "Thời gian (lưu trong PLC)")
+        tg = ctk.CTkFrame(f, fg_color=C["input"], corner_radius=10); tg.pack(fill="x")
+        self.e_tg = {}
+        for k, (ten, chu) in enumerate((("B1_EXTRA_T", "Thêm sau B1"), ("BELT_TIMEOUT_T", "Quá giờ băng"))):
+            ctk.CTkLabel(tg, text=chu, font=self.F(11), text_color=C["text"]).grid(row=0, column=2 * k, padx=(8, 2), pady=6)
+            e = ctk.CTkEntry(tg, width=46, font=self.F(12), fg_color=C["panel"], border_color=C["border"], text_color=C["text"])
+            e.insert(0, f"{GIOI_HAN[ten][2] / 10:g}"); e.grid(row=0, column=2 * k + 1, pady=6)
+            self.e_tg[ten] = e
+        self.b_tg = self.nut(tg, "Ghi", "primary", self._ghi_tg, height=28, width=52)
+        self.b_tg.grid(row=0, column=4, padx=(8, 8), pady=6)
+        self.l_tg = self._ghi_chu_lbl(f); self.l_tg.pack(fill="x")
+        self._tg_da_nap = False
 
     def _dung_gia_lap(self, f):
         ctk = self.ctk
@@ -870,6 +918,16 @@ class UI:
             self.may.bat_dau_tu_dong()
         except Loi as e:
             self._q_gui.put(("log", "WARN", f"Không START: {e}"))
+
+    def _ghi_tg(self):
+        try:
+            a = float(self.e_tg["B1_EXTRA_T"].get().replace(",", "."))
+            b = float(self.e_tg["BELT_TIMEOUT_T"].get().replace(",", "."))
+        except ValueError:
+            self._q_gui.put(("log", "WARN", "Thời gian không hợp lệ – nhập số giây, ví dụ 2 hoặc 2,5")); return
+        ly = self.may.ghi_thoi_gian(a, b)
+        if ly:
+            self._q_gui.put(("log", "WARN", f"Không ghi thời gian: {ly}"))
 
     def _ket_qua(self, dat):
         m = self.may
@@ -979,6 +1037,19 @@ class UI:
         else:
             self.dat(self.l_auto, text=("⚠ " + ly) if (ly and m.lien_ket) else "Sẵn sàng – bấm START.",
                      text_color=C["amber_text"] if ly else C["green_text"])
+        # cài đặt thời gian: hiện giá trị trong PLC; lần đầu đọc được thì nạp vào ô nhập
+        tg = m.thoi_gian_plc() if m.da_ket_noi else None
+        if tg:
+            if not self._tg_da_nap:
+                for ten, giay in zip(("B1_EXTRA_T", "BELT_TIMEOUT_T"), tg):
+                    self.e_tg[ten].delete(0, "end"); self.e_tg[ten].insert(0, f"{giay:g}")
+                self._tg_da_nap = True
+            self.dat(self.l_tg, text=f"Trong PLC: chạy thêm {tg[0]:g} s · quá giờ {tg[1]:g} s", text_color=C["dim"])
+        else:
+            self._tg_da_nap = False
+            self.dat(self.l_tg, text="Chưa đọc được từ PLC", text_color=C["dis"])
+        cho_ghi = m.da_ket_noi and m.b("ST_STOP") and not m.auto_chay
+        self.dat(self.b_tg, state="normal" if cho_ghi else "disabled"); self.kieu_nut(self.b_tg, "primary" if cho_ghi else "off")
         # kết quả kiểm tra
         ck = m.cho_kq if m.auto_chay else None
         if ck == "ngoai_quan":

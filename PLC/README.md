@@ -1,4 +1,4 @@
-# PLC – băng tải kiểm tra PCB (Mitsubishi FX0N-40MT, chương trình v12)
+# PLC – băng tải kiểm tra PCB (Mitsubishi FX0N-40MT, chương trình v13)
 
 PLC điều khiển băng tải, bộ cấp PCB (động cơ bước), 2 xi lanh (chặn PCB, cấp nguồn PCB), đèn báo và dừng khẩn.
 PC là máy chủ: ra lệnh từng bước qua bit M. PLC thực hiện lệnh, tự liên động an toàn và báo trạng thái về PC.
@@ -8,14 +8,14 @@ PC nối với PLC qua cổng lập trình (RS422, bộ chuyển USB–RS422 →
 
 | File | Nội dung |
 |---|---|
-| `M1M2M3_FX0N_v12.csv` | Chương trình ladder (442 step). Nhập vào GX Works2 rồi nạp xuống PLC |
-| `M1M2M3_FX0N_v12_COMMENT.csv` | Chú thích từng địa chỉ (nhập kèm vào GX Works2) |
-| `dia_chi_v12.py` | Bảng địa chỉ cho chương trình PC: tên → địa chỉ (`A["BELT_B1"] == "M17"`…), mã lỗi `D0_TEXT`, `D1_TEXT` |
+| `M1M2M3_FX0N_v13.csv` | Chương trình ladder (502 step). Nhập vào GX Works2 rồi nạp xuống PLC |
+| `M1M2M3_FX0N_v13_COMMENT.csv` | Chú thích từng địa chỉ (nhập kèm vào GX Works2) |
+| `dia_chi_v13.py` | Bảng địa chỉ cho chương trình PC: tên → địa chỉ (`A["BELT_B1"] == "M17"`…), mã lỗi `D0_TEXT`, `D1_TEXT` |
 | `fx0n_pc.py` | Thư viện giao tiếp FX0N qua cổng lập trình: đọc bit/thanh ghi, ghi bit, đọc nhiều bit một lần (`read_many`) |
 | `fx0n_sim.py` | PLC giả lập để thử giao diện không cần máy. Cần thêm bộ thông dịch `plc.py`, `sim.py` (chưa có trên repo) |
 | `thu_bo_phan.py` | Giao diện vận hành băng tải: chạy AUTO, nhập kết quả Đạt / Lỗi, điều khiển tay từng bộ phận |
 | `ban_ve_dien/So_do_dien_FX0N_TCVN.qet` | Bản vẽ điện theo tủ thật (QElectroTech, 9 tờ: danh mục, chú giải + I/O, nguồn, dừng khẩn + van, ngõ vào, ngõ ra, động lực, nguồn robot, sơ đồ tổng thể A3). Ký hiệu riêng đã nhúng trong file |
-| `luu_do/Luu_do_PLC_v12.drawio` | Lưu đồ chương trình PLC v12 và giao diện vận hành (mở bằng draw.io, 6 trang) |
+| `luu_do/Luu_do_PLC_v13.drawio` | Lưu đồ chương trình PLC v13 và giao diện vận hành (mở bằng draw.io, 6 trang) |
 
 Chạy giao diện: `pip install customtkinter pyserial`, rồi `python thu_bo_phan.py`, chọn cổng COM, bấm **Kết nối PLC**.
 Mỗi lúc chỉ **một** chương trình được dùng cổng COM, nên phải đóng GX Works2 trước.
@@ -39,7 +39,7 @@ Mỗi lúc chỉ **một** chương trình được dùng cổng COM, nên phả
 | Y2 | Chạy băng tải (biến tần) | |
 | Y3 | Van xi lanh chặn (4GB119, 5/2 một cuộn) | **Có điện = thả chặn**, không điện = chặn RA |
 | Y4 | Van xi lanh cấp nguồn PCB | Có điện = hạ, cấp nguồn |
-| Y5 / Y6 / Y7 | Đèn vàng / xanh / đỏ | Dừng / đang chạy / lỗi |
+| Y5 / Y6 / Y7 | Đèn vàng / xanh / đỏ | Sáng: Dừng / Tự động / lỗi. Nháy: chờ lấy PCB ở B2 / dừng cuối chu kỳ / dừng khẩn |
 
 Y0–Y4 chỉ bật khi X0 = 1. Xi lanh không có công tắc hành trình: vị trí "đã ra / đã hạ" được **ước lượng** theo thời gian 1 s.
 
@@ -78,7 +78,7 @@ Y0–Y4 chỉ bật khi X0 = 1. Xi lanh không có công tắc hành trình: v�
 | M49–M52 | Lệnh M17 / M18 / M20 / M19 đang hợp lệ (gửi khi chưa hợp lệ → lỗi D1 = 4) |
 | D0, D1 | Mã lỗi (bảng dưới) |
 
-Bảng đầy đủ nằm trong `dia_chi_v12.py` và file COMMENT.
+Bảng đầy đủ nằm trong `dia_chi_v13.py` và file COMMENT.
 
 ## Trình tự một PCB (chế độ Tự động)
 
@@ -106,21 +106,29 @@ Bảng đầy đủ nằm trong `dia_chi_v12.py` và file COMMENT.
 
 | D1 (khi D0 = 2) | Ý nghĩa |
 |---|---|
-| 1 | Băng chạy tới B1 quá 20 s (PCB không tới camera) |
-| 2 | Băng chạy tới B2 quá 20 s |
+| 1 | Băng chạy tới B1 quá giờ – D201, mặc định 20 s (PCB không tới camera) |
+| 2 | Băng chạy tới B2 quá giờ (D201) |
 | 3 | Mất nhịp PC 5 s |
 | 4 | Lệnh PC sai điều kiện / sai thứ tự |
 | 5 | PC báo lỗi (M15) |
+| 6 | Pallet lạ: đang Tự động, chưa cấp phôi (không có cờ pallet) mà B1 hoặc B2 thấy vật quá 3 s |
 
-## Bit cấu hình (giữ giá trị khi mất điện)
+## Cấu hình giữ khi mất điện
 
-Với máy hiện tại, cả 3 bit phải bằng **0**. Kiểm tra bằng GX Works2 → Device Monitor:
+Với máy hiện tại, M400, M401, M404 phải bằng **0**. Kiểm tra bằng GX Works2 → Device Monitor:
 
 | Bit | Khi = 1 |
 |---|---|
 | M400 | Đảo cảm biến B1 (dùng cảm biến thường mở) |
 | M401 | Đảo cảm biến B2 |
 | M404 | Bỏ kiểm tra nhịp PC (chỉ để thử) |
+
+Thời gian chỉnh từ PC (đơn vị 0,1 s, ghi bằng `fx0n_pc.FX.write_word`, PLC giữ khi mất điện):
+
+| Thanh ghi | Ý nghĩa | Mặc định | Giới hạn giao diện |
+|---|---|---|---|
+| D200 | Băng chạy thêm sau khi B1 thấy PCB | 20 (2 s) – nếu = 0 PLC tự đặt lại | 0,1–10 s |
+| D201 | Báo lỗi băng quá giờ tới B1/B2 | 200 (20 s) – nếu < 2 s PLC tự đặt lại | 5–60 s |
 
 ## Lịch sử phiên bản
 
@@ -133,17 +141,21 @@ Với máy hiện tại, cả 3 bit phải bằng **0**. Kiểm tra bằng GX Wo
 | v10 | Cảm biến B1 thường đóng; sửa lỗi GX Works2 C9300 (M102 bị SET ở 2 rung) |
 | v11 | Làm gọn chương trình (467 step), hành vi giống hệt v10 |
 | v12 | Bỏ lỗi phát xung cấp PCB quá lâu (D0 = 3) và 2 bit dự phòng đảo van (M402, M403) |
+| v13 | Lỗi pallet lạ (D1 = 6, START bị chặn khi có vật lạ); thời gian chạy thêm sau B1 (D200) và quá giờ băng (D201) chỉnh từ PC; đèn nháy |
 
 Chương trình đã chạy thử trên PLC giả lập bằng Python (bộ thông dịch ladder riêng), **không phải GX Simulator**.
-Các thời gian (1 s, 2 s, 5 s, 20 s) là giá trị đặt sẵn, nên chỉnh lại sau khi đo trên máy thật.
+Các thời gian cố định (1 s ước lượng xi lanh, 3 s pallet lạ, 5 s mất nhịp) là giá trị đặt sẵn; D200/D201 chỉnh được từ PC.
 
 ## Ghi chú cho app master (thư mục `UI/`)
 
-Từ v10 lên v12, mọi tên trong bảng `A` mà app dùng vẫn giữ nguyên địa chỉ. Mã lỗi trạm vẫn là D0 = 2, D1 giữ nguyên.
-Chỉ cần đổi **một dòng** trong `UI/comm/plc_link.py`:
+Từ v10 lên v13, mọi tên trong bảng `A` mà app dùng vẫn giữ nguyên địa chỉ. Mã lỗi trạm vẫn là D0 = 2.
+Để dùng v13, đổi dòng import trong `UI/comm/plc_link.py`:
 
 ```python
-from dia_chi_v12 import A, D0_TEXT, D1_TEXT, PROGRAM
+from dia_chi_v13 import A, D0_TEXT, D1_TEXT, PROGRAM
 ```
 
-D0 = 3 (phát xung quá lâu) không còn. Nếu cấp PCB bị kẹt, app phát hiện bằng thời gian chờ cờ pallet (`T_FEED`).
+- Lỗi mới D1 = 6 (pallet lạ) có sẵn chữ trong `D1_TEXT`, `error_text` hiện đúng không cần sửa.
+- Có thể đọc / ghi thời gian: `A["B1_EXTRA_T"]` (D200) và `A["BELT_TIMEOUT_T"]` (D201), đơn vị 0,1 s; giới hạn gợi ý ở `GIOI_HAN`. Ghi bằng `fx.write_word("D200", 25)` (hàm mới trong `fx0n_pc.py`), chỉ nên ghi khi PLC đang Dừng.
+- `M224` (`FOREIGN_SEEN`) = có vật ở B1/B2 mà không có cờ pallet: PLC chặn START; app nên báo người lấy ra.
+- Đèn tủ tự nháy theo trạng thái, app không cần làm gì.
