@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Giao diện VẬN HÀNH băng tải kiểm tra PCB – PLC FX0N-40MT, chương trình M1M2M3_FX0N_v13.
+"""Giao diện VẬN HÀNH băng tải kiểm tra PCB – PLC FX0N-40MT, chương trình M1M2M3_FX0N_v14.
 
 AUTO (vận hành): START → băng chạy ngay → cấp PCB → băng tới B1 (+2 s) → CHỜ KẾT QUẢ NGOẠI QUAN:
      ĐẠT  → hạ xi lanh cấp nguồn → CHỜ KẾT QUẢ CHỨC NĂNG (Đạt / Lỗi 2, có giới hạn giờ) → nâng nguồn
@@ -12,10 +12,10 @@ NÚT TRÊN TỦ: START X1 = chạy chu trình (chỉ khi đang ở AUTO và đ�
 
 Kiến trúc: MỘT luồng PLC giữ kết nối, đọc trạng thái theo khối, gửi nhịp PC và thực hiện lệnh từ hàng đợi.
 Nút bấm chỉ đẩy lệnh vào hàng đợi → cửa sổ không bao giờ đơ. Mọi thao tác đi qua bit lệnh của PLC (không ép Y).
-Địa chỉ lấy từ dia_chi_v13.py. B1 (X4) là cảm biến THƯỜNG ĐÓNG – PLC v10–v13 tự xử lý (M202 = có PCB). Chặn MẶC ĐỊNH RA (van không điện); M23 = 1 là THẢ chặn. Đèn: vàng Y5 Dừng, xanh Y6, đỏ Y7.
+Địa chỉ lấy từ dia_chi_v14.py. B1 (X4) là cảm biến THƯỜNG ĐÓNG – PLC v10–v14 tự xử lý (M202 = có PCB). Chặn MẶC ĐỊNH RA (van không điện); M23 = 1 là THẢ chặn. Đèn: vàng Y5 Dừng, xanh Y6, đỏ Y7.
 
 Chạy:  python thu_bo_phan.py            (cần: pip install customtkinter pyserial)
-Cần cùng thư mục: fx0n_pc.py, fx0n_sim.py, dia_chi_v13.py; chế độ Giả lập cần thêm ..\\FX0N (v13.csv + kiem_thu_v4).
+Cần cùng thư mục: fx0n_pc.py, fx0n_sim.py, dia_chi_v14.py; chế độ Giả lập cần thêm ..\\FX0N (v14.csv + kiem_thu_v4).
 Mỗi lúc chỉ MỘT chương trình dùng cổng COM (đóng GX Works2 / công cụ khác trước).
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fx0n_pc as P                       # noqa: E402
-from dia_chi_v13 import A, D0_TEXT, D1_TEXT, GIOI_HAN, PROGRAM   # noqa: E402
+from dia_chi_v14 import A, D0_TEXT, D1_TEXT, GIOI_HAN, PROGRAM   # noqa: E402
 
 PROGRAM_PATH = os.path.join(os.path.dirname(HERE), "FX0N", PROGRAM)
 HB_GIAY = 0.5
@@ -40,7 +40,7 @@ Y_HIEN = [("Y0", "Xung step"), ("Y2", "Băng"), ("Y3", "Thả chặn"), ("Y4", "
 TRANG_THAI = ["FAULT", "ESTOP_ACTIVE", "READY", "RUNNING", "ST_STOP", "ST_AUTO", "ST_CYCLE_STOP", "HOME_OK", "FEED_BUSY",
               "HAS_PALLET", "RETRACTING", "STOPPED_BY_BUTTON", "BELT_RUNNING", "AT_B1", "AT_B2", "CONTACT_IS_DOWN",
               "RETRACTED", "OK_BELT_B1", "OK_BELT_B2", "OK_RETRACT", "OK_CONTACT_DOWN",
-              "PC_ENABLE", "MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "EARLY_BELT", "CFG_INV_B1", "B1_SEEN", "FOREIGN_SEEN", "FOREIGN_PALLET", "PC_STOP",
+              "PC_ENABLE", "MAN_BELT", "MAN_STOPPER", "MAN_CONTACT", "EARLY_BELT", "CFG_INV_B1", "B1_SEEN", "B2_SEEN", "FOREIGN_SEEN", "FOREIGN_PALLET", "PC_STOP",
               "FEED_PUSH", "FEED_MANUAL", "STOPPER_OUT", "STOPPER_IN", "CONTACT_LOW", "CONTACT_UP"]
 BITS = [x for x, _ in X_HIEN] + [y for y, _ in Y_HIEN] + [A[k] for k in TRANG_THAI]
 WORDS = [A["ERR_CODE"], A["ERR_SUB"], A["B1_EXTRA_T"], A["BELT_TIMEOUT_T"]]
@@ -1194,6 +1194,8 @@ class UI:
         m = self.may
         if ma == "bang" and not self._lenh_hien("bang") and self._lenh_hien("nguon"):
             return "xi lanh nguồn PCB đang hạ – nâng trước khi chạy băng"
+        if ma == "bang" and not self._lenh_hien("bang") and m.b("B2_SEEN"):
+            return "CB2 đang có PCB – lấy ra trước khi chạy băng (PLC v14 tự dừng băng ở CB2)"
         if ma == "nguon" and not self._lenh_hien("nguon") and self._lenh_hien("bang"):
             return "băng đang chạy – dừng băng trước khi hạ nguồn"
         if ma == "cap":

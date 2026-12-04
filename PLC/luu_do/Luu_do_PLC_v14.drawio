@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="CHƯƠNG TRÌNH PLC M1M2M3_FX0N_v13 – MỖI VÒNG QUÉT CHẠY TỪ TRÊN XUỐNG (502 step)" vertex="1">
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="CHƯƠNG TRÌNH PLC M1M2M3_FX0N_v14 – MỖI VÒNG QUÉT CHẠY TỪ TRÊN XUỐNG (503 step)" vertex="1">
           <mxGeometry x="40" y="10" width="900" height="40" as="geometry" />
         </mxCell>
         <mxCell id="bd" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Bắt đầu vòng quét" vertex="1">
@@ -49,8 +49,8 @@
         <mxCell id="g2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Chú thích màu&lt;/b&gt;&lt;br&gt;🟩 trạng thái máy · ⬜ xử lý · 🟨 điều kiện&lt;br&gt;🟥 lỗi · 🟪 PC / giao diện · 🟧 người vận hành" vertex="1">
           <mxGeometry x="700" y="390" width="340" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="g3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Thay đổi so với v6&lt;/b&gt;&lt;br&gt;v7: bỏ X13, đánh số lại địa chỉ, chạy thêm 2 s sau B1, thử tay M22–M25.&lt;br&gt;v8: chặn MẶC ĐỊNH RA (van không điện), băng chạy sớm khi Start.&lt;br&gt;v9: bỏ lỗi biến tần (X3 dự phòng), đèn vàng Y5.&lt;br&gt;v10: B1 (X4) thường đóng; sửa double-coil M102.&lt;br&gt;v11: làm gọn (467 step), hành vi giống hệt v10.&lt;br&gt;v12: bỏ lỗi phát xung quá lâu (D0 = 3) và 2 bit dự phòng đảo van.&lt;br&gt;v13: lỗi pallet lạ (D1 = 6), thời gian D200/D201 chỉnh từ PC, đèn nháy." vertex="1">
-          <mxGeometry x="700" y="490" width="340" height="190" as="geometry" />
+        <mxCell id="g3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=#999999;fillColor=#f5f5f5;align=left;verticalAlign=top;spacing=6;fontSize=11;" value="&lt;b&gt;Thay đổi so với v6&lt;/b&gt;&lt;br&gt;v7: bỏ X13, đánh số lại địa chỉ, chạy thêm 2 s sau B1, thử tay M22–M25.&lt;br&gt;v8: chặn MẶC ĐỊNH RA (van không điện), băng chạy sớm khi Start.&lt;br&gt;v9: bỏ lỗi biến tần (X3 dự phòng), đèn vàng Y5.&lt;br&gt;v10: B1 (X4) thường đóng; sửa double-coil M102.&lt;br&gt;v11: làm gọn (467 step), hành vi giống hệt v10.&lt;br&gt;v12: bỏ lỗi phát xung quá lâu (D0 = 3) và 2 bit dự phòng đảo van.&lt;br&gt;v13: lỗi pallet lạ (D1 = 6), thời gian D200/D201 chỉnh từ PC, đèn nháy.&lt;br&gt;v14: MANUAL chạy băng (M22) tự dừng khi CB2 thấy PCB (M209)." vertex="1">
+          <mxGeometry x="700" y="490" width="340" height="210" as="geometry" />
         </mxCell>
         <mxCell id="canh0" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="" edge="1" source="bd" target="k0">
           <mxGeometry relative="1" as="geometry" />
@@ -516,7 +516,7 @@
         <mxCell id="che" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Chế độ?" vertex="1">
           <mxGeometry x="300" y="150" width="160" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="man" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="MANUAL: M10 = 0 (khóa Start trên tủ);&lt;br&gt;băng, cấp 1 PCB, chặn, nguồn&lt;br&gt;(chỉ khi PLC Dừng, không lỗi) – M22–M25" vertex="1">
+        <mxCell id="man" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="MANUAL: M10 = 0 (khóa Start trên tủ);&lt;br&gt;băng, cấp 1 PCB, chặn, nguồn&lt;br&gt;(chỉ khi PLC Dừng, không lỗi) – M22–M25;&lt;br&gt;băng tay tự dừng khi CB2 có PCB (v14)" vertex="1">
           <mxGeometry x="560" y="150" width="280" height="80" as="geometry" />
         </mxCell>
         <mxCell id="san" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="AUTO, đủ điều kiện (không lỗi, có gốc,&lt;br&gt;không cờ pallet) → M10 = 1" vertex="1">
@@ -632,7 +632,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="MÃ LỖI (D0, D1), NGÕ VÀO, NGÕ RA, BIT CẤU HÌNH – v13" vertex="1">
+        <mxCell id="td" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;" value="MÃ LỖI (D0, D1), NGÕ VÀO, NGÕ RA, BIT CẤU HÌNH – v14" vertex="1">
           <mxGeometry x="40" y="10" width="800" height="40" as="geometry" />
         </mxCell>
         <mxCell id="b0" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=11;" value="&lt;b&gt;D0 – mã lỗi chính&lt;/b&gt; (Reset X2/M13 xóa khi X0 = 1)&lt;br&gt;&lt;table style='border-collapse:collapse'&gt;&lt;tr&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;D0&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ý nghĩa&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Bit&lt;/th&gt;&lt;th style='border:1px solid #888;padding:3px;background:#eee'&gt;Ưu tiên cùng lúc&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;E-Stop đang nhấn (X0 = 0)&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M31&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;cao nhất&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;2&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;Lỗi trạm kiểm tra – xem D1&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;M200&lt;/td&gt;&lt;td style='border:1px solid #888;padding:3px'&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">

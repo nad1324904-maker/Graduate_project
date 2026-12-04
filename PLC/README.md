@@ -1,4 +1,4 @@
-# PLC – băng tải kiểm tra PCB (Mitsubishi FX0N-40MT, chương trình v13)
+# PLC – băng tải kiểm tra PCB (Mitsubishi FX0N-40MT, chương trình v14)
 
 PLC điều khiển băng tải, bộ cấp PCB (động cơ bước), 2 xi lanh (chặn PCB, cấp nguồn PCB), đèn báo và dừng khẩn.
 PC là máy chủ: ra lệnh từng bước qua bit M. PLC thực hiện lệnh, tự liên động an toàn và báo trạng thái về PC.
@@ -8,14 +8,16 @@ PC nối với PLC qua cổng lập trình (RS422, bộ chuyển USB–RS422 →
 
 | File | Nội dung |
 |---|---|
-| `M1M2M3_FX0N_v13.csv` | Chương trình ladder (502 step). Nhập vào GX Works2 rồi nạp xuống PLC |
+| `M1M2M3_FX0N_v14.csv` | **Bản hiện hành** – chương trình ladder (503 step). Nhập vào GX Works2 rồi nạp xuống PLC |
+| `M1M2M3_FX0N_v14_COMMENT.csv` | Chú thích từng địa chỉ của v14 (giống v13) |
+| `M1M2M3_FX0N_v13.csv` | Bản trước (502 step), giữ theo `huongdan.md` |
 | `M1M2M3_FX0N_v13_COMMENT.csv` | Chú thích từng địa chỉ (nhập kèm vào GX Works2) |
-| `dia_chi_v13.py` | Bảng địa chỉ cho chương trình PC: tên → địa chỉ (`A["BELT_B1"] == "M17"`…), mã lỗi `D0_TEXT`, `D1_TEXT` |
+| `dia_chi_v14.py`, `dia_chi_v13.py` | Bảng địa chỉ cho chương trình PC (v14 = v13, chỉ đổi tên chương trình): tên → địa chỉ (`A["BELT_B1"] == "M17"`…), mã lỗi `D0_TEXT`, `D1_TEXT` |
 | `fx0n_pc.py` | Thư viện giao tiếp FX0N qua cổng lập trình: đọc bit/thanh ghi, ghi bit, đọc nhiều bit một lần (`read_many`) |
 | `fx0n_sim.py` | PLC giả lập để thử giao diện không cần máy. Cần thêm bộ thông dịch `plc.py`, `sim.py` (chưa có trên repo) |
 | `thu_bo_phan.py` | Giao diện vận hành băng tải: chạy AUTO, nhập kết quả Đạt / Lỗi, điều khiển tay từng bộ phận |
 | `ban_ve_dien/So_do_dien_FX0N_TCVN.qet` | Bản vẽ điện theo tủ thật (QElectroTech, 9 tờ: danh mục, chú giải + I/O, nguồn, dừng khẩn + van, ngõ vào, ngõ ra, động lực, nguồn robot, sơ đồ tổng thể A3). Ký hiệu riêng đã nhúng trong file |
-| `luu_do/Luu_do_PLC_v13.drawio` | Lưu đồ chương trình PLC v13 và giao diện vận hành (mở bằng draw.io, 6 trang) |
+| `luu_do/Luu_do_PLC_v14.drawio` | Lưu đồ chương trình PLC v14 và giao diện vận hành (mở bằng draw.io, 6 trang) |
 
 Chạy giao diện: `pip install customtkinter pyserial`, rồi `python thu_bo_phan.py`, chọn cổng COM, bấm **Kết nối PLC**.
 Mỗi lúc chỉ **một** chương trình được dùng cổng COM, nên phải đóng GX Works2 trước.
@@ -142,9 +144,16 @@ Thời gian chỉnh từ PC (đơn vị 0,1 s, ghi bằng `fx0n_pc.FX.write_word
 | v11 | Làm gọn chương trình (467 step), hành vi giống hệt v10 |
 | v12 | Bỏ lỗi phát xung cấp PCB quá lâu (D0 = 3) và 2 bit dự phòng đảo van (M402, M403) |
 | v13 | Lỗi pallet lạ (D1 = 6, START bị chặn khi có vật lạ); thời gian chạy thêm sau B1 (D200) và quá giờ băng (D201) chỉnh từ PC; đèn nháy |
+| v14 | MANUAL chạy băng (M22) tự dừng khi CB2 thấy PCB (M209): thêm `ANI M209` ở nhánh thử tay rung Y2 (step 470), theo `huongdan.md` |
 
 Chương trình đã chạy thử trên PLC giả lập bằng Python (bộ thông dịch ladder riêng), **không phải GX Simulator**.
 Các thời gian cố định (1 s ước lượng xi lanh, 3 s pallet lạ, 5 s mất nhịp) là giá trị đặt sẵn; D200/D201 chỉnh được từ PC.
+
+## v14 – MANUAL chạy băng dừng ở CB2
+
+- Giữ nút chạy băng (M22) mà CB2 thấy PCB thì PLC **dừng băng ngay**, cùng vị trí AUTO dừng. CB2 đang có PCB thì giữ nút không chạy.
+- **Lưu ý khi teach điểm Pick:** ở MANUAL xi lanh chặn **mặc định RA**, PCB sẽ bị giữ ở CB1. Phải **thả chặn trước** (M23 = 1, nút "Về (thả)") rồi mới giữ nút chạy băng để PCB tới CB2.
+- Kết quả 6 mục thử của `huongdan.md` trên **giả lập** (chưa phải máy thật): đạt cả 6. PCB dừng ở CB2 tại 700,4 mm cả MANUAL lẫn AUTO; bản v13 thì băng vẫn chạy, PCB trôi tới 708 mm. AUTO của v14 trùng v13 hoàn toàn (so song song). **Cần thử lại trên máy thật.**
 
 ## Ghi chú cho app master (thư mục `UI/`)
 
