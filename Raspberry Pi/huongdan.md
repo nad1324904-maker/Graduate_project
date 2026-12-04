@@ -46,11 +46,22 @@ Dùng lại được luôn hàm `send_packet(conn, message, image)` đang có tr
 
 | Thông số | Giá trị | Ghi chú |
 |---|---|---|
-| Độ phân giải gửi đi | **960×540** (hoặc 640×360 nếu Pi nặng) | Đọc camera 1280×720 (đo được ~14 khung/s, xem `open_stream`), rồi thu nhỏ |
-| Tốc độ | **10–15 khung/s** | Đủ mượt; không cần 30 |
-| Chất lượng JPEG | **70** | Khoảng 40–60 KB / khung, khoảng 0,5–1 MB/s trong mạng LAN |
+| Tốc độ | **30 khung/s** | Cho mượt. Xem lưu ý về phơi sáng ngay bên dưới |
+| Độ phân giải gửi đi | **960×540** (hoặc 640×360 nếu Pi nặng) | Đọc camera ở độ phân giải thấp nhất mà vẫn đạt 30 khung/s, rồi thu nhỏ |
+| Chất lượng JPEG | **70** | Khoảng 40–60 KB / khung, khoảng 1,5 MB/s. Dùng **dây LAN** cho chắc, Wi-Fi có thể không kịp |
 | Hướng ảnh | **Xoay giống ảnh kiểm tra** (`rotate_capture(frame, self.rotation)`) | Để video và ảnh kết quả cùng chiều |
-| Thông số camera | **Thông số profile** (`self.camera_controls`) | Không dùng thông số riêng của LED khi stream |
+| Thông số camera | **Thông số riêng cho stream** (xem lưu ý) | Không dùng thông số riêng của LED khi stream |
+
+> **Lưu ý: 30 khung/s và phơi sáng.** Theo số đo trong `open_stream` (`camera.py`), với phơi sáng tay
+> `exposure_time_absolute = 70000` của profile, camera chỉ đạt **~14 khung/s ở 1280×720** (~12 khung/s ở 1920×1080).
+> Thời gian phơi sáng dài thì camera không thể chụp nhanh hơn, nên muốn 30 khung/s thì lúc **stream** phải:
+> - **giảm phơi sáng** (thử khoảng một nửa hoặc ít hơn) và **tăng `gain`** để bù độ sáng, và/hoặc
+> - đọc camera ở **độ phân giải thấp hơn** (vd 640×480 hoặc 800×600, nếu camera hỗ trợ MJPEG 30 khung/s ở mức đó;
+>   xem bằng `v4l2-ctl -d /dev/video0 --list-formats-ext`).
+>
+> Video chỉ để người xem, nên hình hơi nhiễu cũng được. Nhưng **trước mỗi lần kiểm tra** phải **đặt lại thông số
+> profile** và bỏ ảnh làm nóng (hàm `capture_jpeg` đã tự làm việc này). Nhờ đó kết quả kiểm tra không bị ảnh hưởng.
+> Thử xong, ghi lại số khung/s **đo thật** (thông số nào, độ phân giải nào) gửi lại cho bên app.
 
 Pi gửi không kịp (mạng chậm) thì **bỏ khung cũ, chỉ gửi khung mới nhất**. Không xếp hàng, để tránh độ trễ dồn lên.
 
@@ -87,7 +98,8 @@ Những điểm cần để ý:
 - **Đo lại thời gian** `visual` và `function` khi bật stream: nhả và mở lại camera có thể thêm khoảng 0,5–1 s. App chờ
   `inspect` tối đa **20 s**, `capture` tối đa **10 s**, nên vẫn phải nằm trong giới hạn này.
 - Ở bước `function`, OpenCV đang quay liên tục rồi. **Nếu dễ làm**, có thể gửi luôn các khung đó lên cổng 5001
-  (thu nhỏ, khoảng 10 khung/s), để người vận hành **xem LED đếm 0→9 trực tiếp**. Đây là phần **không bắt buộc**:
+  (thu nhỏ, theo đúng tốc độ bước `function` đang quay; **không** đổi thông số camera của bước này để đạt 30 khung/s),
+  để người vận hành **xem LED đếm 0→9 trực tiếp**. Đây là phần **không bắt buộc**:
   không làm thì cổng 5001 chỉ gửi `status busy`.
 
 ---
@@ -99,7 +111,7 @@ Viết một script nhỏ trên PC: kết nối `<IP Pi>:5001`, đọc gói theo
 
 | # | Thử | Đạt khi |
 |---|---|---|
-| 1 | Kết nối 5001 | Hình chạy 10–15 khung/s, độ trễ dưới 0,5 s, đúng chiều xoay như ảnh kiểm tra |
+| 1 | Kết nối 5001 | Hình chạy ~30 khung/s (đếm `seq` trong 10 s), độ trễ dưới 0,5 s, đúng chiều xoay như ảnh kiểm tra |
 | 2 | Vừa xem 5001, vừa gửi `inspect stage=visual` ở cổng 5000 | 5001 chuyển sang `busy`; kết quả ra đúng như trước; xong thì hình chạy lại |
 | 3 | Gửi `stage=function` | Như #2; thời gian vẫn dưới 15 s |
 | 4 | Ngắt kết nối 5001 rồi gửi `capture` | Chụp được bình thường (stream đã nhả camera) |
