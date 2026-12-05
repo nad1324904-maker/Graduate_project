@@ -194,6 +194,10 @@ class ControlMixin:
 
     def _on_exec_state_change(self, old_state, new_state):
         self._log(f"Chương trình: {old_state.value} → {new_state.value}")
+        if new_state in (ExecState.ERROR, ExecState.STOPPED):
+            hook = getattr(self, "on_program_fail", None)      # app master: ghi "hộp đen" (UART + PLC) ra file log
+            if hook:
+                hook(f"Chương trình {self.executor.program_name} {new_state.value}: {self.executor.error_message}")
         if new_state == ExecState.COMPLETED:
             self._program_just_completed = True
         elif new_state == ExecState.RUNNING:

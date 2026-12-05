@@ -37,6 +37,7 @@ from core.history_store import FUNCTION_OF, RESULT_OF, HistoryError, HistoryStor
 from core.paths import DATA_DIR, ROOT_DIR
 from core.program_executor import ExecState, ExecutorError
 from core.program_store import ProgramError, describe_step
+from core.run_log import RunLog
 from core.stack_store import BINS, BIN_LABELS, StackError, StackStore
 from ui.master_plc import PlcMixin
 from ui.robot_panel import ScaraRobotPanel   # import cả ui/theme.py: màu mặc định widget dùng chung với tab Robot
@@ -121,6 +122,10 @@ class MasterApp(PlcMixin, ctk.CTk):
 
     def __init__(self):
         super().__init__(fg_color=BG)
+        # File log theo ngày ở data/logs/ (đẩy lên git để phân tích lỗi): mọi dòng Log + bit PLC đổi + hộp đen khi lỗi
+        self.runlog = RunLog()
+        self._last_dump = 0.0
+        self.runlog.write("INFO", "========== App master khởi động ==========")
         self.title("PCB Inspection & Sorting — Master")
         self.geometry("1480x800")
         self.minsize(1280, 720)
@@ -262,7 +267,27 @@ class MasterApp(PlcMixin, ctk.CTk):
             self.plc.disconnect()
         except Exception:  # noqa: BLE001 - đang thoát
             pass
+        self.runlog.write("INFO", "========== Đóng app master ==========")
         self.destroy()
+
+    def _dump_fault(self, title):
+        """'Hộp đen' khi robot / AUTO dừng vì lỗi: ghi vào file log các dòng UART PC ↔ STM32 trong 10 s gần nhất và
+        toàn bộ trạng thái PLC lúc đó (không hiện trên Log). Nhiều lỗi dồn trong 2 s chỉ ghi 1 lần."""
+        now = time.monotonic()
+        if now - self._last_dump < 2.0:
+            return
+        self._last_dump = now
+        b = self.robot.backend
+        if hasattr(b, "wire_lines"):
+            self.runlog.block(f"{title} — UART PC ↔ STM32 trong 10 s trước", b.wire_lines(10.0))
+        p = self.plc
+        if p.connected and p.snap:
+            on = [k for k, v in p.snap.items() if k not in ("ERR_CODE", "ERR_SUB") and v]
+            self.runlog.block(f"{title} — trạng thái PLC", [f"D0 (mã lỗi) = {p.word('ERR_CODE')}, "
+                                                            f"D1 = {p.word('ERR_SUB')} {p.error_text()}".rstrip(),
+                                                            "Bit đang ON: " + (", ".join(on) or "(không có)")])
+        self.runlog.write("INFO", f"AUTO: bước '{self._step_name()}', đã xong {self._auto_count} PCB"
+                          if self._auto_gen is not None else "AUTO: không chạy", "DUMP")
 
     # ============================================================
     # TAB VẬN HÀNH
@@ -1122,6 +1147,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         v = ctk.CTkFrame(self.content, fg_color="transparent")
         self.robot = ScaraRobotPanel(v, embedded=True, log_sink=lambda msg, lvl: self.log(f"Robot: {msg}", lvl),
                                      stack_store=self.stack)
+        self.robot.on_program_fail = self._dump_fault          # chương trình robot ERROR / STOPPED -> hộp đen
         self.robot.pack(fill="both", expand=True)
         return v
 
@@ -1519,6 +1545,7 @@ class MasterApp(PlcMixin, ctk.CTk):
             self.log_box.tag_config(lvl, foreground=col)
 
     def log(self, msg, level="INFO"):
+        self.runlog.write(level, msg)
         self.log_box.insert("end", f"{datetime.now():%H:%M:%S}  ")
         self.log_box.insert("end", f"[{level:<5}] ", level)
         self.log_box.insert("end", msg + "\n")

@@ -17,7 +17,9 @@ Thiết kế chính:
 import copy
 import queue
 import threading
+import time
 from collections import deque
+from datetime import datetime
 
 import serial
 import serial.tools.list_ports
@@ -122,6 +124,9 @@ class UartRobotBackend(RobotBackendBase):
         self._any_estop = False           # STM32 báo bit E-STOP trong dòng S
         self._estop_seen = False          # đã báo lỗi cho lần E-STOP hiện tại (chỉ báo 1 lần ở cạnh lên)
         self._telemetry = {a: {"flags": 0, "goal": 0, "sp": 0, "pos": 0} for a in AXES}
+        # Vòng đệm các dòng UART gần nhất (trừ PING) để ghi vào file log khi có lỗi: (time.monotonic, "HH:MM:SS.mmm",
+        # "PC>" / "<MCU", dòng). deque.append an toàn giữa luồng đọc / ghi.
+        self._wire = deque(maxlen=4000)
         self._since_status = 0.0
         self._have_status = False
         self._configured = False
@@ -212,10 +217,22 @@ class UartRobotBackend(RobotBackendBase):
             line, self._rx_buf = self._rx_buf.split(b"\n", 1)
             text = line.decode("ascii", errors="replace").strip()
             if text:
+                self._wire_note("<MCU", text)
                 self._rx_queue.put(("LINE", text))
+
+    def _wire_note(self, direction, text):
+        now = datetime.now()
+        self._wire.append((time.monotonic(), f"{now:%H:%M:%S}.{now.microsecond // 1000:03d}", direction, text))
+
+    def wire_lines(self, seconds=10.0):
+        """Các dòng UART (trừ PING) trong `seconds` giây gần nhất, dạng 'HH:MM:SS.mmm PC> GOTO 1 ...' — ghi file log."""
+        t0 = time.monotonic() - seconds
+        return [f"{ts} {d} {txt}" for t, ts, d, txt in list(self._wire) if t >= t0]
 
     # ==================== Gửi lệnh ====================
     def _write(self, data: bytes):
+        if data != b"PING\n":
+            self._wire_note("PC>", data.decode("ascii", errors="replace").strip())
         try:
             with self._write_lock:
                 self._ser.write(data)

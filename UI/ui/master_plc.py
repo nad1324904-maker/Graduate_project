@@ -75,6 +75,7 @@ class PlcMixin:
         self._auto_robot_err = None
         self._plc_prev = {}                   # bit lần đọc trước (bắt sườn E-Stop, Start trên tủ)
         self._plc_seen = -1                   # n_read đã vẽ
+        self._plc_logged = {}                 # snapshot PLC đã ghi vào file log (so để ghi bit vừa đổi)
         self._man_pending = {}                # MANUAL: lệnh đang chờ PLC báo xong (xi lanh) -> callback
         self._belt_held = False               # MANUAL: đang giữ nút chạy băng tải
 
@@ -192,6 +193,8 @@ class PlcMixin:
                 self._plc_refresh_conn_ui()
         p = self.plc
         on = p.connected and bool(p.snap)
+        if not on or p.n_read != self._plc_seen:
+            self._plc_log_changes()          # ghi bit đổi TRƯỚC khi AUTO xử lý, để file log đúng thứ tự thời gian
         if on:
             # M10 (PC cho phép chạy): AUTO + (đang chạy, hoặc đủ điều kiện) — ở MANUAL M10 = 0 nên nút START trên tủ
             # không làm PLC vào Tự động
@@ -206,6 +209,21 @@ class PlcMixin:
             self._plc_seen = p.n_read
             self._plc_refresh_ui()
         self._refresh_steps()
+
+    def _plc_log_changes(self):
+        """Ghi vào FILE log (không hiện Log) các bit / mã lỗi PLC vừa đổi, vd 'X_B2 1→0 · B2_SEEN 1→0' — để xem lại
+        cảm biến có nhấp nháy không, PLC báo gì trước khi dừng."""
+        snap = self.plc.snap if self.plc.connected else {}
+        old = self._plc_logged
+        if snap and not old:
+            on = [k for k, v in snap.items() if k not in ("ERR_CODE", "ERR_SUB") and v]
+            self.runlog.write("INFO", f"trạng thái đầu: D0={snap.get('ERR_CODE')} D1={snap.get('ERR_SUB')} · ON: "
+                              + (", ".join(on) or "(không có)"), "PLC")
+        elif snap:
+            diff = [f"{k} {old.get(k, 0)}→{v}" for k, v in snap.items() if old.get(k, 0) != v]
+            if diff:
+                self.runlog.write("INFO", " · ".join(diff), "PLC")
+        self._plc_logged = dict(snap)
 
     def _plc_edges(self):
         """Sườn lên: E-Stop (-> E-STOP robot), PLC vào Tự động do nút START trên tủ (-> chạy chuỗi AUTO)."""
@@ -389,9 +407,11 @@ class PlcMixin:
         except PanelStop:
             self.log(f"AUTO: dừng bằng nút STOP trên tủ ở bước '{self._step_name()}'. PCB còn trên băng thì lấy ra "
                      "rồi bấm 'Xóa cờ PCB trên băng' trước khi START lại.", "WARN")
+            self._dump_fault("AUTO dừng bằng nút STOP trên tủ")
             self._auto_cleanup(stop_robot=True, why="nút STOP trên tủ điện (AUTO dừng)")
         except AutoAbort as e:
             self.log(f"AUTO dừng ở bước '{self._step_name()}': {e}", "ERROR")
+            self._dump_fault(f"AUTO dừng: {e}")
             if e.pc_fault and self.plc.connected:
                 self.plc.pulse("PC_FAULT")        # M15: PLC dừng + báo lỗi D1 = 5
             self._auto_cleanup(stop_robot=True, why=f"AUTO dừng vì {e}")
@@ -418,6 +438,7 @@ class PlcMixin:
 
     def _auto_set_step(self, step):
         if step != self._auto_step:
+            self.runlog.write("INFO", f"PCB thứ {self._auto_count + 1}: bước '{AUTO_STEPS[step]}'", "AUTO")
             self._auto_step = step
             self._auto_step_t = time.monotonic()
 
