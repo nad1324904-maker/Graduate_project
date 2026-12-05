@@ -769,6 +769,12 @@ class UartRobotBackend(RobotBackendBase):
         self._is_homed = sensor_axes > 0 and all_homed               # "đã HOME" = cả 4 trục đã tham chiếu theo cảm biến (firmware xóa khi FAULT/HOMING lại)
         self._evaluate_status()
 
+    def fault_summary(self):
+        """Tóm tắt cờ lỗi trong dòng trạng thái gần nhất, vd 'FAULT ở Z, J1' / 'E-STOP' ('' nếu không có)."""
+        faults = [ax for ax, t in self._telemetry.items() if t["flags"] & ST_FAULT]
+        parts = (["E-STOP"] if self._any_estop else []) + ([f"FAULT ở {', '.join(faults)}"] if faults else [])
+        return " · ".join(parts)
+
     def _evaluate_status(self):
         if self._any_fault or self._any_estop:
             new = RobotStatus.ERROR

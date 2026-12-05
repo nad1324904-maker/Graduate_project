@@ -138,7 +138,7 @@ class ControlMixin:
             return
         try:
             if self.executor.state in (ExecState.RUNNING, ExecState.PAUSED):
-                self.executor.stop()
+                self.executor.stop("nút STOP (header)")
                 self._log("STOP — dừng tại vị trí hiện tại (không tự về Home).", "WARN")
             else:
                 self.backend.abort_motion()
@@ -146,14 +146,15 @@ class ControlMixin:
         except UartError as e:
             self._log(str(e), "ERROR")
 
-    def _on_estop(self):
+    def _on_estop(self, source="nút E-STOP (header)"):
         """E-STOP mềm: dừng chương trình + báo STM32 (ESTOP 1) khóa mọi chuyển động và bỏ mốc vị trí.
-        Master sẽ gọi backend.emergency_stop() y như vậy khi PLC báo E-Stop. Gỡ: RESET rồi HOME."""
+        Master sẽ gọi backend.emergency_stop() y như vậy khi PLC báo E-Stop. Gỡ: RESET rồi HOME.
+        source: ai bấm E-STOP (ghi vào lý do chương trình bị dừng)."""
         if not self._connected():
             return
         try:
             if self.executor.state in (ExecState.RUNNING, ExecState.PAUSED):
-                self.executor.stop()
+                self.executor.stop(f"E-STOP — {source}")
             self.backend.emergency_stop()
             self._log("E-STOP — STM32 phanh cả 4 động cơ và khóa chuyển động. Bấm RESET rồi HOME để chạy lại.", "ERROR")
         except UartError as e:

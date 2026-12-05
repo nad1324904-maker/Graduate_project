@@ -699,7 +699,7 @@ class MasterApp(PlcMixin, ctk.CTk):
             why = self.robot.executor.error_message or state.value
             self.log(f"Robot: {prog} không hoàn thành ({why}).", "ERROR")
             self._set_pcb_row("robot", "DỪNG", "red", why[:70])
-            self._hist_update(hid, robot=f"LỖI: {why}"[:120])
+            self._hist_update(hid, robot=f"LỖI: {why}"[:300])
             if job["auto"]:
                 self._auto_robot_err = f"{prog} không hoàn thành ({why})"
 

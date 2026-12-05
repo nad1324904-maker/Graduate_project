@@ -55,7 +55,9 @@ class ProgramExecutor:
 
         self._waiting_step_done = False  # đã gửi Step, đang chờ robot BUSY->READY
         self._delay_left = 0.0           # giây còn lại của Step DELAY đang chạy
-        self.error_message = ""          # lý do của ExecState.ERROR gần nhất
+        self.error_message = ""          # lý do của ERROR / STOPPED gần nhất (kèm step đang chạy)
+        self._generic_error = False      # error_message hiện là lý do chung chung, chờ dòng FAULT / ERR chi tiết
+        self._fail_where = ""
         self._on_step_started = None     # callback(index, step)
         self._on_step_done = None        # callback(index, step)
         self._on_state_change = None     # callback(old_state, new_state)
@@ -136,6 +138,7 @@ class ProgramExecutor:
         self.steps = prog["steps"]
         self.current_index = -1
         self._pending_stack = None
+        self.error_message, self._generic_error = "", False
         self._set_state(ExecState.RUNNING)
         self._send_next_step()
 
@@ -156,12 +159,21 @@ class ProgramExecutor:
         if not self._waiting_step_done:
             self._send_next_step()
 
-    def stop(self):
+    def _where(self):
+        """' — lúc step 5/17: MOVE → Pick' (step đang chạy khi dừng / lỗi) để Log nói rõ hỏng ở đâu."""
+        if 0 <= self.current_index < len(self.steps):
+            return f" — lúc step {self.current_index + 1}/{len(self.steps)}: {describe_step(self.steps[self.current_index])}"
+        return ""
+
+    def stop(self, reason=""):
         """STOP (mục 19): hủy NGAY chuyển động hiện tại (không giữ để
         resume như PAUSE), dừng hẳn tiến trình Program, KHÔNG tự động
-        HOME. Muốn chạy lại phải RESET rồi START lại từ đầu."""
+        HOME. Muốn chạy lại phải RESET rồi START lại từ đầu.
+        reason: ai / cái gì dừng (vd "E-STOP", "nút STOP tab Robot") -> error_message để GUI báo rõ."""
         if self.state not in (ExecState.RUNNING, ExecState.PAUSED):
             return
+        self.error_message = f"bị dừng bởi {reason or 'lệnh STOP'}{self._where()}"
+        self._generic_error = False
         # QUAN TRỌNG: đặt cờ/trạng thái TRƯỚC khi gọi abort_motion(), vì
         # abort_motion() có thể bắn callback status-change ĐỒNG BỘ ngay
         # trong lệnh gọi này (BUSY->READY) — nếu chưa đặt cờ trước, executor
@@ -171,12 +183,20 @@ class ProgramExecutor:
         self._set_state(ExecState.STOPPED)
         self.backend.abort_motion()
 
-    def fail(self, reason=""):
+    def fail(self, reason="", generic=False):
         """Dừng chương trình vì LỖI từ robot (STM32 từ chối lệnh / báo fault) — khác stop() ở chỗ
-        state = ERROR để GUI phân biệt được. Không tự HOME."""
+        state = ERROR để GUI phân biệt được. Không tự HOME.
+        generic=True: lý do chung chung (chỉ thấy cờ lỗi trong dòng trạng thái); dòng FAULT / ERR chi tiết của STM32
+        tới ngay sau sẽ THAY lý do này (thường dòng trạng thái tới trước dòng FAULT)."""
+        if self.state == ExecState.ERROR and self._generic_error and not generic and reason:
+            self.error_message = reason + self._fail_where
+            self._generic_error = False
+            return
         if self.state not in (ExecState.RUNNING, ExecState.PAUSED):
             return
-        self.error_message = reason
+        self._fail_where = self._where()
+        self._generic_error = generic
+        self.error_message = reason + self._fail_where
         self._waiting_step_done = False
         self._set_state(ExecState.ERROR)
         try:
@@ -242,7 +262,8 @@ class ProgramExecutor:
     def _on_backend_status_change(self, old_status, new_status):
         # BUSY -> READY khi đang chờ Step hiện tại = STEP_DONE (mục 16).
         if new_status == RobotStatus.ERROR and self.state in (ExecState.RUNNING, ExecState.PAUSED):
-            self.fail("Robot báo lỗi")
+            summary = getattr(self.backend, "fault_summary", lambda: "")()
+            self.fail(f"Robot báo lỗi ({summary})" if summary else "Robot báo lỗi", generic=True)
             return
         # Step DELAY không chờ backend — bỏ qua READY lạc tới trong lúc chờ.
         if (self._waiting_step_done and new_status == RobotStatus.READY

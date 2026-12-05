@@ -213,7 +213,7 @@ class PlcMixin:
         if p.b("ESTOP_ACTIVE") and not prev.get("ESTOP_ACTIVE"):
             self.log("PLC: E-STOP trên tủ đang tác động.", "ERROR")
             if self.robot._connected() and not self.robot.backend.is_estop():
-                self.robot._on_estop()
+                self.robot._on_estop("nút E-Stop trên tủ điện (PLC)")
         if p.b("ST_AUTO") and not prev.get("ST_AUTO") and self._auto_gen is None and self.mode_seg.get() == "AUTO":
             self.log("START từ nút trên tủ (X1) → chạy chu trình AUTO.")
             self._auto_begin(from_panel=True)
@@ -389,12 +389,12 @@ class PlcMixin:
         except PanelStop:
             self.log(f"AUTO: dừng bằng nút STOP trên tủ ở bước '{self._step_name()}'. PCB còn trên băng thì lấy ra "
                      "rồi bấm 'Xóa cờ PCB trên băng' trước khi START lại.", "WARN")
-            self._auto_cleanup(stop_robot=True)
+            self._auto_cleanup(stop_robot=True, why="nút STOP trên tủ điện (AUTO dừng)")
         except AutoAbort as e:
             self.log(f"AUTO dừng ở bước '{self._step_name()}': {e}", "ERROR")
             if e.pc_fault and self.plc.connected:
                 self.plc.pulse("PC_FAULT")        # M15: PLC dừng + báo lỗi D1 = 5
-            self._auto_cleanup(stop_robot=True)
+            self._auto_cleanup(stop_robot=True, why=f"AUTO dừng vì {e}")
 
     def _step_name(self):
         return AUTO_STEPS[self._auto_step] if self._auto_step is not None else "—"
@@ -403,7 +403,7 @@ class PlcMixin:
         self.log(f"AUTO: đã dừng sau {self._auto_count} PCB.", "OK")
         self._auto_cleanup(stop_robot=False)
 
-    def _auto_cleanup(self, stop_robot):
+    def _auto_cleanup(self, stop_robot, why=""):
         self._auto_gen = None
         self._auto_step = None
         self._auto_ask_result(None)
@@ -413,7 +413,7 @@ class PlcMixin:
         if stop_robot and self._sort_job and self._sort_job.get("auto"):
             ex = self.robot.executor
             if ex.state in (ExecState.RUNNING, ExecState.PAUSED):
-                ex.stop()
+                ex.stop(why or "AUTO dừng")
         self._plc_refresh_ui()
 
     def _auto_set_step(self, step):
@@ -712,7 +712,7 @@ class PlcMixin:
         self._belt_held = False
         r = self.robot
         if r._connected() and r.executor.state in (ExecState.RUNNING, ExecState.PAUSED):
-            r.executor.stop()
+            r.executor.stop("nút 'Dừng tất cả' (MANUAL)")
         self.log("MANUAL: dừng băng tải, chặn RA, nâng XL2, dừng chương trình robot.", "WARN")
 
     def _cylinder(self, name, value, on_done=None):
