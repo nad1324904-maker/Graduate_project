@@ -37,7 +37,7 @@ from core.check_orientation import COLOR, LABEL
 from inspection_pipeline.camera import (DEFAULT_ROTATION, apply_camera_controls, capture_jpeg, iter_frames,
                                          open_stream, rotate_capture)
 from inspection_pipeline.engine import inspect_assembly
-from inspection_pipeline.function_test import describe_led, led_settings, run_function_test
+from inspection_pipeline.function_test import describe_led, digit_montage, led_settings, run_function_test
 from inspection_pipeline.run import AssemblyInspector
 
 
@@ -151,6 +151,9 @@ class PiInspectionServer:
         folder = self.result_root / (safe_timestamp() + "_function")
         folder.mkdir(parents=True, exist_ok=False)
         images = {key: report.pop(key) for key in ("first_frame", "last_frame", "last_patch")}
+        # Anh tra ve app: ghep o chu so 0..9 (moi so luc vua on dinh); khong co so nao -> khung cuoi nhu cu.
+        images["digits"] = digit_montage(report["status"], report["sequence"], report.pop("digit_shots", []),
+                                         "" if report["status"] == "PASS" else report["reason"])
         for key, image in images.items():
             if image is not None and not cv2.imwrite(str(folder / f"{key}.png"), image):
                 raise RuntimeError(f"Cannot save {key}")
@@ -159,7 +162,7 @@ class PiInspectionServer:
         report.update(stage="function", output_dir=str(folder),
                       process_time_ms=round((time.monotonic() - started) * 1000, 1))
         (folder / "result.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        shown = images["last_frame"] if images["last_frame"] is not None else images["first_frame"]
+        shown = next((images[k] for k in ("digits", "last_frame", "first_frame") if images[k] is not None), None)
         jpeg = None
         if shown is not None:
             encoded, buffer = cv2.imencode(".jpg", shown, [cv2.IMWRITE_JPEG_QUALITY, 85])

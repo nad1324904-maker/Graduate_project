@@ -147,6 +147,7 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
     margin, size = int(s["refine_margin"]), (int(s["roi"][2]), int(s["roi"][3]))
     pending, offset, refine, attempts = [], None, None, []
     invalid = {"bits": None, "start": 0.0, "count": 0}
+    shots = []
 
     def observe(timestamp, frame, big):
         nonlocal last
@@ -166,7 +167,13 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
                 tracker.finish("FAIL", "invalid_pattern_" + "".join(map(str, bits)))
         elif reason != "ambiguous_segments":
             invalid["bits"] = None
+        seen = len(tracker.events)
         tracker.update(timestamp, digit)
+        if len(tracker.events) > seen:     # so moi on dinh: giu o chu so (noi rong 1 chut) de ghep anh 0..9
+            pad = min(margin, 10)
+            shots.append({"digit": tracker.events[-1]["digit"], "time": tracker.events[-1]["time"],
+                          "patch": big[max(0, margin + dy - pad):margin + dy + size[1] + pad,
+                                       max(0, margin + dx - pad):margin + dx + size[0] + pad].copy()})
         rows.append({"time": round(timestamp, 3), "digit": digit, "reason": reason,
                      "normalized_segments": [round(v, 3) for v in values]})
         last = (frame, patch)
@@ -255,7 +262,43 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
             "frames_read": frames_read, "alignment": align_info, "roi_refine": refine,
             "roi_refine_attempts": attempts, "settings": s,
             "first_frame": first, "last_frame": last[0] if last else None,
-            "last_patch": last[1] if last else None}
+            "last_patch": last[1] if last else None, "digit_shots": shots}
+
+
+def digit_montage(status: str, sequence: list[int], shots: list[dict[str, Any]], note: str = "",
+                  tile_h: int = 220) -> np.ndarray | None:
+    """Anh ghep 2 hang x 5 o (so 0..9) tu o chu so luc moi so vua on dinh. Moi so lay lan thay dau tien;
+    so chua thay -> o xam vien do. Chu ASCII (putText khong co dau tieng Viet). Khong co o nao -> None."""
+    if not shots:
+        return None
+    first = {}
+    for s in shots:
+        first.setdefault(s["digit"], s)
+    t0 = shots[0]["time"]
+    ph, pw = shots[0]["patch"].shape[:2]
+    tw = max(120, round(pw * tile_h / ph))
+    label_h, head_h, gap = 36, 70, 8
+    W = 5 * tw + 6 * gap
+    H = head_h + 2 * (tile_h + label_h) + 3 * gap
+    out = np.full((H, W, 3), 30, np.uint8)
+    ok = status == "PASS"
+    color = (60, 200, 60) if ok else (60, 60, 230)
+    cv2.putText(out, ("PASS" if ok else status) + " - LED 7 doan", (gap, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+    seq = " > ".join(str(d) for d in sequence) or "-"
+    cv2.putText(out, (seq + ("   " + note if note else ""))[:110], (gap, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                (230, 230, 230), 1, cv2.LINE_AA)
+    for d in range(10):
+        x = gap + (d % 5) * (tw + gap)
+        y = head_h + gap + (d // 5) * (tile_h + label_h + gap)
+        if d in first:
+            out[y:y + tile_h, x:x + tw] = cv2.resize(first[d]["patch"], (tw, tile_h), interpolation=cv2.INTER_AREA)
+            text, border = f"{d}: t={first[d]['time'] - t0:.2f}s", (60, 200, 60)
+        else:
+            out[y:y + tile_h, x:x + tw] = 70
+            text, border = f"{d}: khong thay", (60, 60, 230)
+        cv2.rectangle(out, (x, y), (x + tw - 1, y + tile_h - 1), border, 2)
+        cv2.putText(out, text, (x + 4, y + tile_h + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (230, 230, 230), 1, cv2.LINE_AA)
+    return out
 
 
 def _led_is_off(rows, refine, last, H, s) -> bool:
