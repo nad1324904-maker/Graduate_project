@@ -26,7 +26,8 @@ DEFAULTS = {"period": 0.5, "tolerance": 0.5, "max_gap": 0.2, "start_timeout": 6.
             "min_gap": 15.0, "min_align_score": 0.4, "skip_after_align": 4, "slant": 0.0,
             "settle_after_switch": 0.5, "refine_margin": 32, "refine_step": 2, "refine_frames": 8,
             "refine_min_crisp": 0.25, "invalid_hold": 0.2, "invalid_frames": 4,
-            "led_off_frames": 20, "led_off_max_light": 0.5, "led_off_wide_margin": 100, "led_off_max_lit_frac": 0.002}
+            "led_off_frames": 20, "led_off_max_light": 0.5, "led_off_wide_margin": 100, "led_off_max_lit_frac": 0.002,
+            "collect_after_fail": None}   # None = 10*period + 0.5 s (1 vong dem); 0 = dung ngay khi FAIL
 SEGMENTS = "abcdefg"
 
 
@@ -147,7 +148,28 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
     margin, size = int(s["refine_margin"]), (int(s["roi"][2]), int(s["roi"][3]))
     pending, offset, refine, attempts = [], None, None, []
     invalid = {"bits": None, "start": 0.0, "count": 0}
-    shots = []
+    shots, cand, collect_until = [], {"digit": None, "count": 0, "time": 0.0}, None
+    collect_s = s["collect_after_fail"]
+    collect_s = 10 * s["period"] + 0.5 if collect_s is None else float(collect_s)
+
+    def shot_patch(big):
+        dx, dy = offset
+        pad = min(margin, 10)
+        return big[max(0, margin + dy - pad):margin + dy + size[1] + pad,
+                   max(0, margin + dx - pad):margin + dx + size[0] + pad].copy()
+
+    def collect(timestamp, big):
+        """Sau FAIL (08/12/2026): ket luan giu nguyen, chi doc tiep de chup o cac so con hien dung (anh ghep).
+        So moi on dinh 3 khung lien tiep, chua co anh -> them. Khong doi last (khung luc bao loi)."""
+        dx, dy = offset
+        patch = big[margin + dy:margin + dy + size[1], margin + dx:margin + dx + size[0]]
+        digit = decode(segment_levels(patch, (0, 0, size[0], size[1]), s["slant"]), calib)[0]
+        if digit is None or digit != cand["digit"]:
+            cand.update(digit=digit, count=1, time=timestamp)
+            return
+        cand["count"] += 1
+        if cand["count"] == 3 and all(sh["digit"] != digit for sh in shots):
+            shots.append({"digit": digit, "time": cand["time"], "patch": shot_patch(big)})
 
     def observe(timestamp, frame, big):
         nonlocal last
@@ -170,10 +192,8 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
         seen = len(tracker.events)
         tracker.update(timestamp, digit)
         if len(tracker.events) > seen:     # so moi on dinh: giu o chu so (noi rong 1 chut) de ghep anh 0..9
-            pad = min(margin, 10)
             shots.append({"digit": tracker.events[-1]["digit"], "time": tracker.events[-1]["time"],
-                          "patch": big[max(0, margin + dy - pad):margin + dy + size[1] + pad,
-                                       max(0, margin + dx - pad):margin + dx + size[0] + pad].copy()})
+                          "patch": shot_patch(big)})
         rows.append({"time": round(timestamp, 3), "digit": digit, "reason": reason,
                      "normalized_segments": [round(v, 3) for v in values]})
         last = (frame, patch)
@@ -245,7 +265,15 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
             if len(pending) >= s["refine_frames"]:
                 flush(feed=False)
             continue
+        if collect_until is not None:
+            if timestamp > collect_until:
+                break
+            collect(timestamp, big)
+            continue
         if observe(timestamp, frame, big):
+            if tracker.status == "FAIL" and collect_s > 0:
+                collect_until = timestamp + collect_s
+                continue
             break
     if tracker.status not in TERMINAL and pending:
         flush(feed=True)              # video het truoc khi gom du khung: van doc nhung khung da co
