@@ -153,7 +153,8 @@ class PiInspectionServer:
         images = {key: report.pop(key) for key in ("first_frame", "last_frame", "last_patch")}
         # Anh tra ve app: ghep o chu so 0..9 (moi so luc vua on dinh); khong co so nao -> khung cuoi nhu cu.
         images["digits"] = digit_montage(report["status"], report["sequence"], report.pop("digit_shots", []),
-                                         "" if report["status"] == "PASS" else report["reason"])
+                                         "" if report["status"] == "PASS" else report["reason"],
+                                         fail_patch=images["last_patch"])
         for key, image in images.items():
             if image is not None and not cv2.imwrite(str(folder / f"{key}.png"), image):
                 raise RuntimeError(f"Cannot save {key}")

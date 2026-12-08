@@ -266,24 +266,39 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
 
 
 def digit_montage(status: str, sequence: list[int], shots: list[dict[str, Any]], note: str = "",
-                  tile_h: int = 220) -> np.ndarray | None:
+                  tile_h: int = 220, fail_patch: np.ndarray | None = None) -> np.ndarray | None:
     """Anh ghep 2 hang x 5 o (so 0..9) tu o chu so luc moi so vua on dinh. Moi so lay lan thay dau tien;
-    so chua thay -> o xam vien do. Chu ASCII (putText khong co dau tieng Viet). Khong co o nao -> None."""
-    if not shots:
+    so chua thay -> o xam vien do. Khong PASS: them o lon vien do ben phai = LED luc bao loi (fail_patch).
+    Chu ASCII (putText khong co dau tieng Viet). Khong co o nao va khong co anh loi -> None."""
+    ok = status == "PASS"
+    if not ok and fail_patch is not None and fail_patch.size == 0:
+        fail_patch = None
+    if not shots and (ok or fail_patch is None):
         return None
     first = {}
     for s in shots:
         first.setdefault(s["digit"], s)
-    t0 = shots[0]["time"]
-    ph, pw = shots[0]["patch"].shape[:2]
+    t0 = shots[0]["time"] if shots else 0.0
+    ph, pw = (shots[0]["patch"] if shots else fail_patch).shape[:2]
     tw = max(120, round(pw * tile_h / ph))
     label_h, head_h, gap = 36, 70, 8
-    W = 5 * tw + 6 * gap
-    H = head_h + 2 * (tile_h + label_h) + 3 * gap
+    grid_h = 2 * (tile_h + label_h) + gap
+    fw = 0 if ok else max(tw, round(fail_patch.shape[1] * (grid_h - label_h) / fail_patch.shape[0])
+                          if fail_patch is not None else 2 * tw)
+    W = 5 * tw + 6 * gap + (fw + 2 * gap if fw else 0)
+    H = head_h + grid_h + 2 * gap
     out = np.full((H, W, 3), 30, np.uint8)
-    ok = status == "PASS"
+    if fw:                                # o loi: LED dung luc he thong ket luan loi
+        x, y, fh = 5 * tw + 8 * gap, head_h + gap, grid_h - label_h
+        if fail_patch is not None:
+            out[y:y + fh, x:x + fw] = cv2.resize(fail_patch, (fw, fh), interpolation=cv2.INTER_AREA)
+        else:
+            out[y:y + fh, x:x + fw] = 70
+        cv2.rectangle(out, (x, y), (x + fw - 1, y + fh - 1), (60, 60, 230), 3)
+        cv2.putText(out, "LED luc bao loi" if fail_patch is not None else "khong co anh", (x + 4, y + fh + 24),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (60, 60, 230), 1, cv2.LINE_AA)
     color = (60, 200, 60) if ok else (60, 60, 230)
-    cv2.putText(out, ("PASS" if ok else status) + " - LED 7 doan", (gap, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+    cv2.putText(out, ("PASS" if ok else "LOI 2" if status == "FAIL" else status) + " - LED 7 doan", (gap, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
     seq = " > ".join(str(d) for d in sequence) or "-"
     cv2.putText(out, (seq + ("   " + note if note else ""))[:110], (gap, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
                 (230, 230, 230), 1, cv2.LINE_AA)
