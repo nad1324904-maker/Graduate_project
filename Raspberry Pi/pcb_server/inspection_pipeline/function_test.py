@@ -26,8 +26,7 @@ DEFAULTS = {"period": 0.5, "tolerance": 0.5, "max_gap": 0.2, "start_timeout": 6.
             "min_gap": 15.0, "min_align_score": 0.4, "skip_after_align": 4, "slant": 0.0,
             "settle_after_switch": 0.5, "refine_margin": 32, "refine_step": 2, "refine_frames": 8,
             "refine_min_crisp": 0.25, "invalid_hold": 0.2, "invalid_frames": 4,
-            "led_off_frames": 20, "led_off_max_light": 0.5, "led_off_wide_margin": 100, "led_off_max_lit_frac": 0.002,
-            "collect_after_fail": None}   # None = 10*period + 0.5 s (1 vong dem); 0 = dung ngay khi FAIL
+            "led_off_frames": 20, "led_off_max_light": 0.5, "led_off_wide_margin": 100, "led_off_max_lit_frac": 0.002}
 SEGMENTS = "abcdefg"
 
 
@@ -148,28 +147,7 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
     margin, size = int(s["refine_margin"]), (int(s["roi"][2]), int(s["roi"][3]))
     pending, offset, refine, attempts = [], None, None, []
     invalid = {"bits": None, "start": 0.0, "count": 0}
-    shots, cand, collect_until = [], {"digit": None, "count": 0, "time": 0.0}, None
-    collect_s = s["collect_after_fail"]
-    collect_s = 10 * s["period"] + 0.5 if collect_s is None else float(collect_s)
-
-    def shot_patch(big):
-        dx, dy = offset
-        pad = min(margin, 10)
-        return big[max(0, margin + dy - pad):margin + dy + size[1] + pad,
-                   max(0, margin + dx - pad):margin + dx + size[0] + pad].copy()
-
-    def collect(timestamp, big):
-        """Sau FAIL (08/12/2026): ket luan giu nguyen, chi doc tiep de chup o cac so con hien dung (anh ghep).
-        So moi on dinh 3 khung lien tiep, chua co anh -> them. Khong doi last (khung luc bao loi)."""
-        dx, dy = offset
-        patch = big[margin + dy:margin + dy + size[1], margin + dx:margin + dx + size[0]]
-        digit = decode(segment_levels(patch, (0, 0, size[0], size[1]), s["slant"]), calib)[0]
-        if digit is None or digit != cand["digit"]:
-            cand.update(digit=digit, count=1, time=timestamp)
-            return
-        cand["count"] += 1
-        if cand["count"] == 3 and all(sh["digit"] != digit for sh in shots):
-            shots.append({"digit": digit, "time": cand["time"], "patch": shot_patch(big)})
+    shots = []
 
     def observe(timestamp, frame, big):
         nonlocal last
@@ -192,8 +170,10 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
         seen = len(tracker.events)
         tracker.update(timestamp, digit)
         if len(tracker.events) > seen:     # so moi on dinh: giu o chu so (noi rong 1 chut) de ghep anh 0..9
+            pad = min(margin, 10)
             shots.append({"digit": tracker.events[-1]["digit"], "time": tracker.events[-1]["time"],
-                          "patch": shot_patch(big)})
+                          "patch": big[max(0, margin + dy - pad):margin + dy + size[1] + pad,
+                                       max(0, margin + dx - pad):margin + dx + size[0] + pad].copy()})
         rows.append({"time": round(timestamp, 3), "digit": digit, "reason": reason,
                      "normalized_segments": [round(v, 3) for v in values]})
         last = (frame, patch)
@@ -265,15 +245,7 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
             if len(pending) >= s["refine_frames"]:
                 flush(feed=False)
             continue
-        if collect_until is not None:
-            if timestamp > collect_until:
-                break
-            collect(timestamp, big)
-            continue
         if observe(timestamp, frame, big):
-            if tracker.status == "FAIL" and collect_s > 0:
-                collect_until = timestamp + collect_s
-                continue
             break
     if tracker.status not in TERMINAL and pending:
         flush(feed=True)              # video het truoc khi gom du khung: van doc nhung khung da co
@@ -295,38 +267,41 @@ def run_function_test(frames: Iterable[tuple[float, Any]], reference, config,
 
 def digit_montage(status: str, sequence: list[int], shots: list[dict[str, Any]], note: str = "",
                   tile_h: int = 220, fail_patch: np.ndarray | None = None) -> np.ndarray | None:
-    """Anh ghep 2 hang x 5 o (so 0..9) tu o chu so luc moi so vua on dinh. Moi so lay lan thay dau tien;
-    so chua thay -> o xam vien do. Khong PASS: them o lon vien do ben phai = LED luc bao loi (fail_patch).
-    Chu ASCII (putText khong co dau tieng Viet). Khong co o nao va khong co anh loi -> None."""
+    """PASS: anh ghep 2 hang x 5 o (so 0..9) tu o chu so luc moi so vua on dinh (moi so lay lan thay dau
+    tien; so chua thay -> o xam vien do). Khong PASS: chi 1 o lon vien do = LED luc bao loi (fail_patch).
+    Chu ASCII (putText khong co dau tieng Viet). Khong co anh -> None (server tra khung cuoi)."""
     ok = status == "PASS"
-    if not ok and fail_patch is not None and fail_patch.size == 0:
-        fail_patch = None
-    if not shots and (ok or fail_patch is None):
+    if not ok:
+        if fail_patch is None or fail_patch.size == 0:
+            return None
+        fh = 2 * tile_h + 44
+        fw = max(240, round(fail_patch.shape[1] * fh / fail_patch.shape[0]))
+        label_h, head_h, gap = 36, 70, 8
+        out = np.full((head_h + fh + label_h + gap, max(fw + 2 * gap, 560), 3), 30, np.uint8)
+        x, y = (out.shape[1] - fw) // 2, head_h
+        out[y:y + fh, x:x + fw] = cv2.resize(fail_patch, (fw, fh), interpolation=cv2.INTER_AREA)
+        cv2.rectangle(out, (x, y), (x + fw - 1, y + fh - 1), (60, 60, 230), 3)
+        cv2.putText(out, ("LOI 2" if status == "FAIL" else status) + " - LED 7 doan", (gap, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.9, (60, 60, 230), 2, cv2.LINE_AA)
+        seq = " > ".join(str(d) for d in sequence) or "-"
+        cv2.putText(out, (seq + ("   " + note if note else ""))[:60], (gap, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                    (230, 230, 230), 1, cv2.LINE_AA)
+        cv2.putText(out, "LED luc bao loi", (x + 4, y + fh + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                    (60, 60, 230), 1, cv2.LINE_AA)
+        return out
+    if not shots:
         return None
     first = {}
     for s in shots:
         first.setdefault(s["digit"], s)
-    t0 = shots[0]["time"] if shots else 0.0
-    ph, pw = (shots[0]["patch"] if shots else fail_patch).shape[:2]
+    t0 = shots[0]["time"]
+    ph, pw = shots[0]["patch"].shape[:2]
     tw = max(120, round(pw * tile_h / ph))
     label_h, head_h, gap = 36, 70, 8
-    grid_h = 2 * (tile_h + label_h) + gap
-    fw = 0 if ok else max(tw, round(fail_patch.shape[1] * (grid_h - label_h) / fail_patch.shape[0])
-                          if fail_patch is not None else 2 * tw)
-    W = 5 * tw + 6 * gap + (fw + 2 * gap if fw else 0)
-    H = head_h + grid_h + 2 * gap
+    W = 5 * tw + 6 * gap
+    H = head_h + 2 * (tile_h + label_h) + 3 * gap
     out = np.full((H, W, 3), 30, np.uint8)
-    if fw:                                # o loi: LED dung luc he thong ket luan loi
-        x, y, fh = 5 * tw + 8 * gap, head_h + gap, grid_h - label_h
-        if fail_patch is not None:
-            out[y:y + fh, x:x + fw] = cv2.resize(fail_patch, (fw, fh), interpolation=cv2.INTER_AREA)
-        else:
-            out[y:y + fh, x:x + fw] = 70
-        cv2.rectangle(out, (x, y), (x + fw - 1, y + fh - 1), (60, 60, 230), 3)
-        cv2.putText(out, "LED luc bao loi" if fail_patch is not None else "khong co anh", (x + 4, y + fh + 24),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (60, 60, 230), 1, cv2.LINE_AA)
-    color = (60, 200, 60) if ok else (60, 60, 230)
-    cv2.putText(out, ("PASS" if ok else "LOI 2" if status == "FAIL" else status) + " - LED 7 doan", (gap, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+    cv2.putText(out, "PASS - LED 7 doan", (gap, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (60, 200, 60), 2, cv2.LINE_AA)
     seq = " > ".join(str(d) for d in sequence) or "-"
     cv2.putText(out, (seq + ("   " + note if note else ""))[:110], (gap, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
                 (230, 230, 230), 1, cv2.LINE_AA)
