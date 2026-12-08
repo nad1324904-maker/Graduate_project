@@ -30,7 +30,7 @@ import time
 # ============================================================
 # Hằng số giao thức (giống pi_tcp_test_ui.py)
 # ============================================================
-DEFAULT_HOST, DEFAULT_PORT = "192.168.1.100", 5000
+DEFAULT_HOST, DEFAULT_PORT = "192.168.10.100", 5000
 MAX_JSON = 1 << 20                                   # 1 MB
 MAX_IMAGE = 20 << 20                                 # 20 MB
 TIMEOUT = {"ping": 3, "capture": 10, "inspect": 20}  # giây, chờ phản hồi

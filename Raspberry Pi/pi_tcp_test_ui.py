@@ -279,7 +279,7 @@ class PiTcpTestGUI(ctk.CTk):
         row.pack(fill="x")
         ctk.CTkLabel(row, text="IP", font=("Segoe UI", 12), text_color=COL_TEXT, width=24,
                      anchor="w").pack(side="left")
-        self.ip = make_entry(row, 170, "192.168.1.100")
+        self.ip = make_entry(row, 170, "192.168.10.100")
         self.ip.pack(side="left", padx=(6, 16))
         ctk.CTkLabel(row, text="Port", font=("Segoe UI", 12), text_color=COL_TEXT, width=36,
                      anchor="w").pack(side="left")

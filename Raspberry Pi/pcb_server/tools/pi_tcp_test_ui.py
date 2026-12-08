@@ -67,7 +67,7 @@ BTN_COLOR = {"accent": (COL_ACCENT, COL_ACCENT_HOVER), "green": (COL_GREEN, COL_
 # ============================================================
 # Hằng số giao thức
 # ============================================================
-DEFAULT_HOST, DEFAULT_PORT = "192.168.1.100", 5000
+DEFAULT_HOST, DEFAULT_PORT = "192.168.10.100", 5000
 MAX_JSON = 1 << 20      # 1 MB
 MAX_IMAGE = 20 << 20    # 20 MB
 # USB webcams on the Pi can occasionally take longer than the nominal
