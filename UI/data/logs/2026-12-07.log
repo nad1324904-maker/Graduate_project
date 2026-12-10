@@ -1,0 +1,198 @@
+15:14:16.812 [INFO ] ========== App master khởi động ==========
+15:14:22.231 [INFO ] Khởi động app master. PLC, Raspberry Pi, robot: kết nối ở tab Cài đặt → Kết nối thiết bị.
+15:14:35.980 [INFO ] Robot: Đã mở cổng COM3 @ 115200 baud — đang gửi cấu hình xuống STM32...
+15:14:36.215 [OK   ] Robot: STM32: CONFIG_OK — đã nạp PID / Vmax / Amax / Deadband / giới hạn khớp / vị trí Home. Vị trí robot chưa được biết — hãy bấm HOME để tìm cảm biến home trước khi JOG / chạy chương trình.
+15:19:01.124 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+15:19:01.132 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+15:19:01.778 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+15:19:03.365 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+15:19:04.579 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+15:19:10.916 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+15:33:58.185 [INFO ] Robot: JOG J1+90° → target -92.00 → -2.00°
+15:34:28.191 [OK   ] Robot: Đã lưu 946 mẫu (18.9 s) của J1 vào trace_J1_20261207_153420.csv.
+15:37:55.159 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+15:37:55.167 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+15:37:55.323 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+15:37:59.198 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+15:38:00.550 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+15:38:01.834 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+15:39:24.578 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+15:39:25.488 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+15:39:25.531 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+15:39:25.639 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+15:39:38.680 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+15:39:39.100 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+15:39:39.143 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+15:39:39.425 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+15:40:18.771 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+15:40:19.202 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+15:40:19.244 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+15:40:19.351 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+15:40:31.911 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+15:40:32.299 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+15:40:32.342 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+15:40:32.514 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+15:40:41.067 [INFO ] Robot: JOG J1+90° → target -91.99 → -1.99°
+15:41:32.716 [OK   ] Robot: Đã lưu 590 mẫu (11.8 s) của J1 vào Pittman_KhongTai_P2.csv.
+15:41:54.312 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+15:41:54.730 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+15:41:54.776 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+15:41:54.934 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+15:41:56.915 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+15:41:56.915 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+15:41:57.129 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+15:42:00.443 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+15:42:00.498 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+15:42:01.741 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+15:42:09.726 [INFO ] Robot: JOG J1+90° → target -92.06 → -2.06°
+15:42:55.609 [OK   ] Robot: Đã lưu 516 mẫu (10.3 s) của J1 vào Pittman_KhongTai_P4.2.csv.
+15:42:59.629 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+15:42:59.631 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+15:42:59.754 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+15:43:03.081 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+15:43:03.298 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+15:43:03.557 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+15:43:11.271 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+15:43:11.646 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+15:43:11.690 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+15:43:11.739 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+15:43:15.022 [INFO ] Robot: JOG J1+90° → target -92.08 → -2.08°
+15:43:59.989 [OK   ] Robot: Đã lưu 530 mẫu (10.6 s) của J1 vào Pittman_KhongTai_P8.csv.
+15:48:11.428 [ERROR] Robot: Mất kết nối UART ngoài ý muốn: Không nhận được dòng trạng thái (S) từ STM32 — kiểm tra cổng COM, baud rate và firmware.
+15:48:54.176 [INFO ] ========== Đóng app master ==========
+16:54:51.517 [INFO ] ========== App master khởi động ==========
+16:54:56.988 [INFO ] Khởi động app master. PLC, Raspberry Pi, robot: kết nối ở tab Cài đặt → Kết nối thiết bị.
+16:55:21.478 [INFO ] Robot: Đã mở cổng COM3 @ 115200 baud — đang gửi cấu hình xuống STM32...
+16:55:21.706 [OK   ] Robot: STM32: CONFIG_OK — đã nạp PID / Vmax / Amax / Deadband / giới hạn khớp / vị trí Home. Vị trí robot chưa được biết — hãy bấm HOME để tìm cảm biến home trước khi JOG / chạy chương trình.
+16:55:24.041 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+16:55:24.041 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+16:55:26.816 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+16:55:34.252 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+16:55:36.881 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+16:55:37.100 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+16:55:46.982 [INFO ] Robot: Chọn Point 'Pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=285.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+16:55:50.005 [INFO ] Robot: Chọn Point 'Upper pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=335.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+16:56:05.842 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper pick'.
+16:56:19.068 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+16:56:19.072 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+16:56:23.841 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+16:56:24.277 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+16:56:28.891 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+16:56:37.019 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+16:56:45.428 [ERROR] Robot: Mất kết nối UART ngoài ý muốn: Không nhận được dòng trạng thái (S) từ STM32 — kiểm tra cổng COM, baud rate và firmware.
+16:57:36.078 [INFO ] Robot: Đã mở cổng COM3 @ 115200 baud — đang gửi cấu hình xuống STM32...
+16:57:36.247 [OK   ] Robot: STM32: CONFIG_OK — đã nạp PID / Vmax / Amax / Deadband / giới hạn khớp / vị trí Home. Vị trí robot chưa được biết — hãy bấm HOME để tìm cảm biến home trước khi JOG / chạy chương trình.
+16:57:38.019 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+16:57:38.019 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+16:57:38.301 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+16:57:39.837 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+16:57:39.940 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+16:57:40.199 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+16:57:50.204 [INFO ] Robot: JOG J1+92° → target -91.98 → 0.02°
+16:57:50.592 [INFO ] Robot: JOG J2+95° → target -95.00 → 0.00°
+16:57:59.713 [INFO ] Robot: JOG J3+120° → target -120.00 → 0.00°
+16:59:00.444 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+16:59:00.444 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+16:59:00.566 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+16:59:05.269 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+16:59:10.460 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+16:59:18.571 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+16:59:28.254 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+16:59:28.572 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+16:59:28.610 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+16:59:28.836 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+16:59:33.898 [INFO ] Robot: JOG J1+92° → target -91.98 → 0.02°
+16:59:34.291 [INFO ] Robot: JOG J2+95° → target -95.00 → -0.00°
+16:59:34.834 [INFO ] Robot: JOG J3+120° → target -119.99 → 0.01°
+17:00:37.852 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+17:00:38.273 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+17:00:38.313 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+17:00:38.437 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+17:01:04.945 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper pick'.
+17:01:15.864 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+17:01:16.175 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+17:01:16.217 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+17:01:16.269 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+17:01:24.829 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+17:01:25.345 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+17:01:25.393 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+17:01:25.498 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+17:01:52.392 [INFO ] Robot: JOG Z-80mm → target 335.00 → 255.00mm
+17:02:03.544 [WARN ] Robot: STOP — phanh tất cả động cơ tại vị trí hiện tại.
+17:02:12.254 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+17:02:12.254 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+17:02:29.032 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+17:02:30.081 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+17:02:34.896 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+17:02:41.673 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+17:02:49.141 [OK   ] Robot: Đã lưu cấu hình vào 'c:\Users\NGUYEN ANH DUNG\Desktop\PCB INSPECT SYSTEM\UI\data\robot_config.json'.
+17:02:49.463 [OK   ] Robot: Apply: Kinematics (h1/l1/l2/h2) + giới hạn khớp (phía PC) đã cập nhật.
+17:02:49.505 [INFO ] Robot: Đang gửi toàn bộ cấu hình (PID, Vmax, Amax, Deadband, giới hạn khớp, vị trí Home, ngưỡng FAULT) xuống STM32... Nếu vừa đổi Home hoặc Encoder, hãy bấm HOME lại để vị trí được đặt theo giá trị mới.
+17:02:49.679 [OK   ] Robot: STM32: CONFIG_OK — cấu hình mới đã có hiệu lực.
+17:02:57.298 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper pick'.
+17:03:04.976 [INFO ] Robot: Chọn Point 'Upper Dat' làm tham chiếu (J1=-5.91°, J2=-89.00°, J3=87.82°, Z=350.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:03:05.819 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper Dat'.
+17:03:40.145 [INFO ] Robot: Chọn Point 'Upper Loi1' làm tham chiếu (J1=-12.22°, J2=93.32°, J3=91.09°, Z=350.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:03:41.508 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper Loi1'.
+17:03:51.081 [INFO ] Robot: Chọn Point 'Upper Loi2' làm tham chiếu (J1=41.80°, J2=14.71°, J3=115.59°, Z=350.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:03:57.890 [INFO ] Robot: Chọn Point 'Upper pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=335.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:03:58.711 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper pick'.
+17:04:41.038 [INFO ] Robot: Chọn Point 'Pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=285.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:04:41.695 [INFO ] Robot: Di chuyển tới tham chiếu 'Pick'.
+17:11:33.364 [INFO ] Robot: Chọn Point 'Upper pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=335.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:11:35.457 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper pick'.
+17:11:47.692 [INFO ] Robot: Chọn Point 'Upper Dat' làm tham chiếu (J1=-5.91°, J2=-89.00°, J3=87.82°, Z=350.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:11:48.928 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper Dat'.
+17:11:55.229 [INFO ] Robot: Chọn Point 'Upper pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=335.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:11:56.119 [INFO ] Robot: Di chuyển tới tham chiếu 'Upper pick'.
+17:12:01.526 [INFO ] Robot: Chọn Point 'Pick' làm tham chiếu (J1=-90.29°, J2=-15.22°, J3=8.44°, Z=285.00mm) — chưa di chuyển, bấm Move Here để đi tới.
+17:12:02.433 [INFO ] Robot: Di chuyển tới tham chiếu 'Pick'.
+17:25:20.155 [INFO ] Robot: JOG Z+80mm → target 285.00 → 350.00mm
+17:25:55.927 [ERROR] Robot: Move XYZθ: Z = 350 mm cần trục Z = 450 mm, ngoài giới hạn [150, 350] mm.
+17:26:11.806 [ERROR] Robot: Move XYZθ: Z = 350 mm cần trục Z = 450 mm, ngoài giới hạn [150, 350] mm.
+17:26:23.563 [INFO ] Robot: JOG J1+92° → target -90.29 → 1.71°
+17:26:24.057 [INFO ] Robot: JOG J2+95° → target -15.22 → 79.78°
+17:26:35.141 [INFO ] Robot: JOG theo tọa độ X Y Z θ (động học ngược, các khớp chạy đồng bộ).
+17:26:37.698 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=94.42 Z=250.00 θ=89.93°  ⇒  J1=3.31°  J2=78.02°  J3=8.59°  Z=350.00mm
+17:26:38.385 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=99.42 Z=250.00 θ=89.93°  ⇒  J1=4.92°  J2=76.16°  J3=8.84°  Z=350.00mm
+17:26:38.983 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=104.42 Z=250.00 θ=89.93°  ⇒  J1=6.55°  J2=74.19°  J3=9.19°  Z=350.00mm
+17:26:39.567 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=109.42 Z=250.00 θ=89.93°  ⇒  J1=8.19°  J2=72.10°  J3=9.64°  Z=350.00mm
+17:26:40.206 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=114.42 Z=250.00 θ=89.93°  ⇒  J1=9.85°  J2=69.88°  J3=10.20°  Z=350.00mm
+17:26:40.790 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=119.42 Z=250.00 θ=89.93°  ⇒  J1=11.53°  J2=67.53°  J3=10.87°  Z=350.00mm
+17:26:41.428 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=124.42 Z=250.00 θ=89.93°  ⇒  J1=13.23°  J2=65.04°  J3=11.66°  Z=350.00mm
+17:26:42.009 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=129.42 Z=250.00 θ=89.93°  ⇒  J1=14.97°  J2=62.38°  J3=12.58°  Z=350.00mm
+17:26:42.629 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=134.42 Z=250.00 θ=89.93°  ⇒  J1=16.74°  J2=59.56°  J3=13.63°  Z=350.00mm
+17:26:43.339 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=139.42 Z=250.00 θ=89.93°  ⇒  J1=18.56°  J2=56.54°  J3=14.83°  Z=350.00mm
+17:26:43.858 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=144.42 Z=250.00 θ=89.93°  ⇒  J1=20.43°  J2=53.29°  J3=16.21°  Z=350.00mm
+17:26:44.469 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=149.42 Z=250.00 θ=89.93°  ⇒  J1=22.37°  J2=49.77°  J3=17.78°  Z=350.00mm
+17:26:45.186 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=154.42 Z=250.00 θ=89.93°  ⇒  J1=24.41°  J2=45.94°  J3=19.58°  Z=350.00mm
+17:26:45.843 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=159.42 Z=250.00 θ=89.93°  ⇒  J1=26.56°  J2=41.69°  J3=21.68°  Z=350.00mm
+17:26:46.783 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=164.42 Z=250.00 θ=89.93°  ⇒  J1=28.87°  J2=36.90°  J3=24.15°  Z=350.00mm
+17:26:47.625 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=169.42 Z=250.00 θ=89.93°  ⇒  J1=31.43°  J2=31.33°  J3=27.17°  Z=350.00mm
+17:26:48.337 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=174.42 Z=250.00 θ=89.93°  ⇒  J1=34.40°  J2=24.44°  J3=31.09°  Z=350.00mm
+17:26:49.091 [INFO ] Robot: JOG Y+5mm → X=372.51 Y=179.42 Z=250.00 θ=89.93°  ⇒  J1=38.35°  J2=14.49°  J3=37.09°  Z=350.00mm
+17:26:49.825 [ERROR] Robot: JOG Y: Điểm (372.508, 184.422) quá xa: cách khớp J1 266.59 mm > tầm với tối đa l1 + l2 = 265 mm.
+17:26:57.238 [INFO ] Robot: JOG Z-80mm → X=372.51 Y=179.42 Z=170.00 θ=89.93°  ⇒  J1=38.35°  J2=14.49°  J3=37.09°  Z=270.00mm
+17:28:14.459 [INFO ] Robot: JOG theo từng khớp.
+17:28:19.419 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+17:28:19.419 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+17:28:36.630 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+17:28:43.231 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+17:28:49.048 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+17:28:56.717 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+17:28:58.957 [INFO ] Robot: JOG J1+92° → target -92.00 → -0.00°
+17:28:59.415 [INFO ] Robot: JOG J2+95° → target -95.00 → -0.00°
+17:29:03.326 [INFO ] Robot: JOG J3+120° → target -119.89 → 0.11°
+17:35:56.135 [INFO ] Robot: JOG Z-80mm → target 350.00 → 270.00mm
+17:36:10.203 [INFO ] Robot: JOG Z-80mm → target 270.00 → 190.00mm
+17:40:06.859 [INFO ] Robot: JOG theo tọa độ X Y Z θ (động học ngược, các khớp chạy đồng bộ).
+17:40:38.840 [INFO ] Robot: Move XYZθ → X=365.00 Y=70.00 Z=190.00 θ=0.00°  ⇒  J1=46.17°  J2=-90.94°  J3=44.76°  Z=290.00mm
+17:41:22.094 [INFO ] Robot: JOG Z-100mm → X=365.00 Y=70.00 Z=90.00 θ=0.00°  ⇒  J1=46.17°  J2=-90.94°  J3=44.76°  Z=190.00mm
+17:44:00.722 [INFO ] Robot: JOG Y+100mm → X=365.00 Y=170.00 Z=90.00 θ=0.00°  ⇒  J1=55.09°  J2=-39.83°  J3=-15.27°  Z=190.00mm
+17:55:28.083 [INFO ] Robot: Yêu cầu HOME: 4 trục cùng chạy chậm tìm cảm biến home; chạm cảm biến thì dừng và đặt vị trí = vị trí home (bấm STOP để hủy)...
+17:55:28.090 [INFO ] Robot: HOME: đang tìm cảm biến home trục Z...
+17:56:02.898 [INFO ] Robot: HOME: đang tìm cảm biến home trục J1...
+17:56:10.089 [INFO ] Robot: HOME: đang tìm cảm biến home trục J2...
+17:56:13.751 [INFO ] Robot: HOME: đang tìm cảm biến home trục J3...
+17:56:19.440 [OK   ] Robot: HOME_DONE — các trục (Z → J1 → J2 → J3) đã chạm cảm biến home, vị trí đã được đặt theo cảm biến.
+18:01:37.542 [INFO ] ========== Đóng app master ==========
