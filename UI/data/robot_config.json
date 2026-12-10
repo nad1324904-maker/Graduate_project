@@ -84,14 +84,14 @@
   "motion_profile": {
     "J1": {
       "vmax": 50.0,
-      "amax": 50.0
+      "amax": 100.0
     },
     "J2": {
       "vmax": 50.0,
       "amax": 50.0
     },
     "J3": {
-      "vmax": 30.0,
+      "vmax": 50.0,
       "amax": 50.0
     },
     "Z": {
