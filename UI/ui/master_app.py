@@ -793,9 +793,9 @@ class MasterApp(PlcMixin, ctk.CTk):
             self.pcb_rows[key] = (p, n)
         res = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=10)
         res.grid(row=2, column=0, sticky="ew", pady=(10, 0))
-        ctk.CTkLabel(res, text="Kết luận", font=(F, 12), text_color=DIM).pack(side="left", padx=12, pady=8)
-        self.conclusion = ctk.CTkLabel(res, text="— chưa kiểm tra —", font=(FB, 14), text_color=DIM)
-        self.conclusion.pack(side="right", padx=12)
+        ctk.CTkLabel(res, text="Kết luận", font=(FB, 18), text_color=DIM).pack(side="left", padx=16, pady=14)
+        self.conclusion = ctk.CTkLabel(res, text="— chưa kiểm tra —", font=(FB, 32), text_color=DIM)
+        self.conclusion.pack(side="right", padx=16, pady=14)
         return c
 
     def _set_pcb_row(self, key, text, kind, note=None):
