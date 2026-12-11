@@ -508,7 +508,7 @@ class MasterApp(PlcMixin, ctk.CTk):
                 self._set_pcb_row("img", "LỖI", "red", f"capture thất bại: {why}")
                 self.log(f"Pi: chụp ảnh thất bại — {why}", "ERROR")
                 return
-            pil = self._show_camera_image(img)
+            pil = self._show_camera_image(img, "live")
             if pil:
                 self._set_pcb_row("img", "OK", "green", f"{pil.width}×{pil.height} · {len(img) / 1024:.0f} KB · "
                                                         f"{rtt:.0f} ms")
@@ -601,6 +601,8 @@ class MasterApp(PlcMixin, ctk.CTk):
     def _on_pi_state(self, connected, message):
         """PiClient báo đổi trạng thái kết nối (Connect / Disconnect / mất kết nối)."""
         self.log(f"Pi: {message}", "OK" if connected else ("INFO" if "Đã ngắt" in message else "ERROR"))
+        if not connected and self._live_on:
+            self._stop_live("Pi mất kết nối")
         self._refresh_pi_ui()
 
     def _pcb_type(self):
@@ -738,16 +740,37 @@ class MasterApp(PlcMixin, ctk.CTk):
             self.log(f"Lịch sử: {e}", "ERROR")
 
     def _build_current_pcb_card(self, parent):
-        """Ảnh camera ở trên (giãn theo thẻ), bên dưới là 3 trạng thái (Pi / ảnh / robot) xếp 1 hàng + Kết luận."""
+        """2 ô ảnh ở trên (giãn theo thẻ): trái = Camera live (capture lặp lại), phải = ảnh kết quả inspect.
+        Bên dưới là 3 trạng thái (Pi / ảnh / robot) xếp 1 hàng + Kết luận."""
         c = Card(parent, "PCB hiện tại", "🔍")
         b = c.body
         b.grid_columnconfigure(0, weight=1)
         b.grid_rowconfigure(0, weight=1)
-        self.cam_canvas = tk.Canvas(b, bg="#e2e8f0", highlightthickness=0, height=240)
-        self.cam_canvas.grid(row=0, column=0, sticky="nsew")
-        self.cam_canvas.bind("<Configure>", lambda e: self._draw_camera())
-        self._cam_jpeg = None                     # ảnh JPEG gần nhất Pi gửi về
-        self._cam_photo = None                    # giữ tham chiếu để Tk không xóa ảnh
+        cams = ctk.CTkFrame(b, fg_color="transparent")
+        cams.grid(row=0, column=0, sticky="nsew")
+        cams.grid_rowconfigure(1, weight=1)
+        self._cams = {}                           # "live" / "result" -> {canvas, img (PIL), photo (giữ tham chiếu cho Tk)}
+        for col, (key, title) in enumerate((("live", "Camera live"), ("result", "Ảnh kết quả"))):
+            cams.grid_columnconfigure(col, weight=1, uniform="cam")
+            pad = (0, 4) if col == 0 else (4, 0)
+            head = ctk.CTkFrame(cams, fg_color="transparent")
+            head.grid(row=0, column=col, sticky="ew", padx=pad, pady=(0, 4))
+            ctk.CTkLabel(head, text=title, font=(F, 12), text_color=DIM).pack(side="left")
+            if key == "live":
+                self.live_btn = ctk.CTkButton(head, text="▶ Live", width=74, height=24, font=(F, 11),
+                                              command=self._toggle_live)
+                self.live_btn.pack(side="right")
+                self.live_info = ctk.CTkLabel(head, text="tắt", font=(F, 10), text_color=DISABLED)
+                self.live_info.pack(side="right", padx=(0, 6))
+            cv = tk.Canvas(cams, bg="#e2e8f0", highlightthickness=0, height=240)
+            cv.grid(row=1, column=col, sticky="nsew", padx=pad)
+            cv.bind("<Configure>", lambda e, k=key: self._draw_camera(k))
+            self._cams[key] = {"canvas": cv, "img": None, "photo": None}
+        self._live_on = False                     # Camera live đang bật
+        self._live_wait = False                   # đang chờ 1 khung capture nền
+        self._live_job = None                     # after() hẹn khung kế tiếp
+        self._live_fail = 0                       # số lần capture lỗi liên tiếp
+        self._live_times = []                     # thời điểm nhận 5 khung gần nhất (tính khung/s)
 
         info = ctk.CTkFrame(b, fg_color="transparent")
         info.grid(row=1, column=0, sticky="ew", pady=(12, 0))
@@ -782,28 +805,88 @@ class MasterApp(PlcMixin, ctk.CTk):
         if note is not None:
             n.configure(text=note)
 
-    def _show_camera_image(self, jpeg):
+    def _show_camera_image(self, jpeg, target="result"):
+        """Giải mã JPEG Pi gửi về và vẽ vào ô target ("live" | "result"). Trả về ảnh PIL, hoặc None nếu ảnh hỏng."""
         try:
             img = Image.open(io.BytesIO(jpeg))
             img.load()
         except Exception as e:  # noqa: BLE001 - ảnh hỏng: chỉ báo Log
             self.log(f"Pi: không giải mã được ảnh ({len(jpeg)} byte): {e}", "ERROR")
             return None
-        self._cam_jpeg = img
-        self._draw_camera()
+        self._cams[target]["img"] = img
+        self._draw_camera(target)
         return img
 
-    def _draw_camera(self):
-        cv = self.cam_canvas
-        if self._cam_jpeg is None:
-            self._draw_camera_placeholder(cv)
+    def _draw_camera(self, target):
+        cam = self._cams[target]
+        cv = cam["canvas"]
+        if cam["img"] is None:
+            self._draw_camera_placeholder(cv, "Bấm ▶ Live để xem camera" if target == "live"
+                                          else "Ảnh Pi dùng để kết luận")
             return
         cv.delete("all")
         w, h = max(cv.winfo_width(), 50), max(cv.winfo_height(), 50)
-        img = self._cam_jpeg
+        img = cam["img"]
         s = min(w / img.width, h / img.height)
-        self._cam_photo = ImageTk.PhotoImage(img.resize((max(1, int(img.width * s)), max(1, int(img.height * s)))))
-        cv.create_image(w / 2, h / 2, image=self._cam_photo)
+        cam["photo"] = ImageTk.PhotoImage(img.resize((max(1, int(img.width * s)), max(1, int(img.height * s)))))
+        cv.create_image(w / 2, h / 2, image=cam["photo"])
+
+    # ---------------- Camera live: capture nền lặp lại (Pi không có stream, mỗi khung ~1–2 s) ----------------
+    LIVE_GAP_MS = 200          # nghỉ giữa 2 khung
+    LIVE_MAX_FAIL = 3          # lỗi liên tiếp bấy nhiêu lần thì tự dừng
+
+    def _toggle_live(self):
+        if self._live_on:
+            self._stop_live("tắt")
+            return
+        if not self.pi.connected:
+            self.log("Camera live: chưa kết nối Raspberry Pi (tab Cài đặt → Kết nối thiết bị → Raspberry Pi).", "WARN")
+            return
+        self._live_on, self._live_fail, self._live_times = True, 0, []
+        self.live_btn.configure(text="■ Dừng")
+        self.live_info.configure(text="đang chờ khung đầu...")
+        self._live_tick()
+
+    def _stop_live(self, why):
+        self._live_on = False
+        if self._live_job:
+            self.after_cancel(self._live_job)
+            self._live_job = None
+        self.live_btn.configure(text="▶ Live")
+        self.live_info.configure(text=why)
+
+    def _live_tick(self):
+        """Gửi 1 lệnh capture nền nếu được. Nhường Pi cho lệnh thật (inspect / capture tay) đang xếp hàng."""
+        self._live_job = None
+        if not self._live_on or self._live_wait:
+            return
+        if not self.pi.connected:
+            self._stop_live("Pi mất kết nối")
+            return
+        if self.pi.busy():
+            self._live_job = self.after(300, self._live_tick)
+            return
+        self._live_wait = True
+        self.pi.request("capture", self._live_done, background=True)
+
+    def _live_done(self, reply, img, rtt, err):
+        self._live_wait = False
+        if not self._live_on:
+            return
+        if err or not reply or reply.get("status") != "ok" or not img:
+            self._live_fail += 1
+            if self._live_fail >= self.LIVE_MAX_FAIL:
+                why = err or (reply or {}).get("message", "không có ảnh")
+                self._stop_live(f"dừng do lỗi {self._live_fail} lần")
+                self.log(f"Camera live: tự dừng sau {self._live_fail} lần chụp lỗi liên tiếp — {why}", "ERROR")
+                return
+        elif self._show_camera_image(img, "live"):
+            self._live_fail = 0
+            self._live_times = (self._live_times + [time.monotonic()])[-5:]
+            t = self._live_times
+            fps = f"{(len(t) - 1) / (t[-1] - t[0]):.1f} khung/s · " if len(t) > 1 and t[-1] > t[0] else ""
+            self.live_info.configure(text=f"{fps}{datetime.now():%H:%M:%S}")
+        self._live_job = self.after(self.LIVE_GAP_MS, self._live_tick)
 
     def _build_stats_card(self, parent):
         """Thống kê HÔM NAY, đếm từ lịch sử PCB (core/history_store.py) — vẽ lại trong _refresh_stats."""
@@ -1128,7 +1211,7 @@ class MasterApp(PlcMixin, ctk.CTk):
 
     # ---------------- vẽ ----------------
     @staticmethod
-    def _draw_camera_placeholder(cv):
+    def _draw_camera_placeholder(cv, text="Ảnh camera (Raspberry Pi gửi về)"):
         cv.delete("all")
         w, h = cv.winfo_width(), cv.winfo_height()
         cv.create_rectangle(w * 0.15, h * 0.18, w * 0.85, h * 0.82, fill="#86efac", outline="#15803d", width=2)
@@ -1136,7 +1219,7 @@ class MasterApp(PlcMixin, ctk.CTk):
             yy = h * 0.28 + k * h * 0.09
             cv.create_line(w * 0.22, yy, w * 0.6, yy, fill="#15803d")
         cv.create_rectangle(w * 0.64, h * 0.3, w * 0.78, h * 0.5, fill="#1e293b", outline="")
-        cv.create_text(w / 2, h - 10, text="Ảnh camera (Raspberry Pi gửi về)", fill=DIM, font=(F, 9))
+        cv.create_text(w / 2, h - 10, text=text, fill=DIM, font=(F, 9))
 
     # ============================================================
     # TAB ROBOT

@@ -153,13 +153,18 @@ class PiClient:
     def disconnect(self):
         self._submit("close", None, None)
 
-    def request(self, cmd, on_done=None, **fields):
-        """fields: trường thêm vào JSON lệnh, vd stage="visual"."""
+    def request(self, cmd, on_done=None, background=False, **fields):
+        """fields: trường thêm vào JSON lệnh, vd stage="visual".
+        background=True (camera live): không tính vào busy(), không ghi TX/RX ra Log, quá giờ không coi là mất kết nối."""
         if not self.connected:
             if on_done:
                 on_done(None, None, 0.0, "Chưa kết nối Raspberry Pi.")
             return
-        self._submit("req", (cmd, fields) if fields else cmd, on_done)
+        arg = (cmd, fields) if fields else cmd
+        if background:
+            self._jobs.put(("live", arg, on_done))
+        else:
+            self._submit("req", arg, on_done)
 
     def poll(self):
         """Gọi đều đặn từ luồng giao diện: ghi Log và chạy callback cho các kết quả đã xong."""
@@ -172,7 +177,7 @@ class PiClient:
                 self.log(ev[1], ev[2])
                 continue
             kind, arg, cb, res, err = ev[1:]
-            if kind != "beat":                 # ping tự động lúc rảnh không tính vào pending
+            if kind not in ("beat", "live"):   # ping lúc rảnh / khung camera live không tính vào pending
                 self.pending = max(0, self.pending - 1)
             self._handle_result(kind, arg, cb, res, err)
 
@@ -213,7 +218,7 @@ class PiClient:
         if cb:
             reply, img, rtt = res if res else (None, None, 0.0)
             cb(reply, img, rtt, message)
-        elif message and kind != "beat":
+        elif message and kind not in ("beat", "live"):
             self.log("ERROR", message)
 
     def _worker(self):
@@ -234,7 +239,7 @@ class PiClient:
                 elif self.link.sock is None:
                     raise LinkLost("chưa kết nối")
                 else:
-                    quiet = kind == "beat"
+                    quiet = kind in ("beat", "live")
                     cmd, fields = arg if isinstance(arg, tuple) else (arg, None)
                     t0 = time.monotonic()
                     reply, img = self.link.request(cmd, self.timeouts.get(cmd, 10),
