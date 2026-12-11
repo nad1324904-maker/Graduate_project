@@ -598,7 +598,6 @@ class PlcMixin:
             return None
         text = {"PASS": "ĐẠT", "FAIL1": "LỖI 1", "FAIL2": "LỖI 2"}[code]
         kind = {"PASS": "green", "FAIL1": "amber", "FAIL2": "red"}[code]
-        self._set_pcb_row("pi", text, kind, f"#{row['id']} · AUTO · {code}")
         self.conclusion.configure(text=f"PCB {text}", text_color={"green": M.GREEN, "amber": M.AMBER, "red": M.RED}[kind])
         return row["id"]
 

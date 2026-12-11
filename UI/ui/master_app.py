@@ -500,18 +500,14 @@ class MasterApp(PlcMixin, ctk.CTk):
         """Lệnh capture: Pi chụp và gửi ảnh JPEG về, hiện ở thẻ PCB hiện tại."""
         if not self._pi_ready("Chụp ảnh"):
             return
-        self._set_pcb_row("img", "ĐANG CHỤP", "blue")
 
         def done(reply, img, rtt, err):
             if err or not reply or reply.get("status") != "ok" or not img:
                 why = err or (reply or {}).get("message", "không có ảnh")
-                self._set_pcb_row("img", "LỖI", "red", f"capture thất bại: {why}")
                 self.log(f"Pi: chụp ảnh thất bại — {why}", "ERROR")
                 return
             pil = self._show_camera_image(img, "live")
             if pil:
-                self._set_pcb_row("img", "OK", "green", f"{pil.width}×{pil.height} · {len(img) / 1024:.0f} KB · "
-                                                        f"{rtt:.0f} ms")
                 self.log(f"Pi: nhận ảnh {pil.width}×{pil.height} ({len(img) / 1024:.0f} KB) sau {rtt:.0f} ms.", "OK")
         self.pi.request("capture", done)
 
@@ -526,7 +522,6 @@ class MasterApp(PlcMixin, ctk.CTk):
             return
         valid = {"visual": ("PASS", "FAIL1"), "function": ("PASS", "FAIL2")}.get(stage, PI_RESULTS)
         what = {"visual": "ngoại quan", "function": "chức năng"}.get(stage, "PCB")
-        self._set_pcb_row("pi", "ĐANG KIỂM TRA", "blue", f"Pi đang kiểm tra {what}...")
         self.conclusion.configure(text="— đang kiểm tra —", text_color=DIM)
 
         def done(reply, img, rtt, err):
@@ -535,13 +530,12 @@ class MasterApp(PlcMixin, ctk.CTk):
                 why = err or reply.get("message") or f"phản hồi không hợp lệ (result={code!r}, cần {'/'.join(valid)})"
                 if record and stage == "visual":
                     self._last_visual = None
-                self._set_pcb_row("pi", "LỖI", "red", str(why))
                 self.conclusion.configure(text="— lỗi kiểm tra —", text_color=RED)
                 self.log(f"Pi: kiểm tra {what} thất bại — {why}", "ERROR")
                 if on_done:
                     on_done(None, str(why))
                 return
-            text, kind = PI_RESULT[code]
+            text = PI_RESULT[code][0]
             pt = reply.get("process_time_ms")
             extra = {k: v for k, v in reply.items()
                      if k not in ("id", "cmd", "status", "result", "process_time_ms", "image_size", "stage")}
@@ -550,18 +544,13 @@ class MasterApp(PlcMixin, ctk.CTk):
                 note += " · " + ", ".join(f"{k}={v}" for k, v in extra.items())
             if stage:
                 note = f"{what}: {note}"
-            self._set_pcb_row("pi", text, kind, note)
             if img:
-                pil = self._show_camera_image(img)
-                if pil:
-                    self._set_pcb_row("img", "OK", "green", f"ảnh Pi dùng để kết luận · {pil.width}×{pil.height}")
+                self._show_camera_image(img)
             self._m_result = text
             self._refresh_type()
             self.log(f"Pi: kết quả kiểm tra {what} {code} → {text} ({note}).", "OK" if code == "PASS" else "WARN")
             if record:
                 self._record_manual(code, stage, pt, rtt, img, ", ".join(f"{k}={v}" for k, v in extra.items()))
-                if self._hist_id:
-                    self._set_pcb_row("pi", text, kind, f"#{self._hist_id} · {note}")
             if on_done:
                 on_done(code, {"img": img, "rtt": rtt, "pi_ms": pt,
                                "note": ", ".join(f"{k}={v}" for k, v in extra.items())})
@@ -624,18 +613,15 @@ class MasterApp(PlcMixin, ctk.CTk):
         self.type_menu.configure(fg_color=bg, text_color=fg)
         if t is None:
             self.conclusion.configure(text="— chưa kiểm tra —", text_color=DIM)
-            self._set_pcb_row("robot", "CHỜ", "gray", "sẽ chạy chương trình theo kết quả")
         else:
             self.conclusion.configure(text=f"PCB {t}" + (" (chọn tay)" if manual else ""),
                                       text_color={"green": GREEN, "amber": AMBER, "red": RED}[kind])
-            self._set_pcb_row("robot", "SẴN SÀNG", "blue", f"sẽ chạy {self._sort_program(t)}")
 
     def _clear_manual_result(self):
         self._m_result = None
         self._hist_id = None
         self._last_visual = None
         self._m_choice = TYPE_AUTO
-        self._set_pcb_row("pi", "CHƯA CÓ", "gray", "chưa có kết quả inspect")
         self._refresh_type()
         self.log("Đã xóa kết quả kiểm tra của PCB hiện tại.")
 
@@ -696,11 +682,9 @@ class MasterApp(PlcMixin, ctk.CTk):
         try:
             r.executor.start(prog)
         except (ExecutorError, ProgramError, UartError) as e:
-            self._set_pcb_row("robot", "KHÔNG CHẠY", "red", str(e)[:70])
             return False, f"Robot: {e}"
         self._sort_job = {"prog": prog, "type": t, "hid": hid, "manual": manual, "auto": auto}
         self._hist_update(hid, robot=f"đang chạy {prog}")
-        self._set_pcb_row("robot", "ĐANG CHẠY", "blue", prog)
         self.log(f"Robot: START {prog} (PCB {t}{', chọn tay' if manual else ''}{', AUTO' if auto else ''}).", "OK")
         return True, ""
 
@@ -717,7 +701,6 @@ class MasterApp(PlcMixin, ctk.CTk):
         if state == ExecState.COMPLETED:
             self.log(f"Robot: {prog} xong — PCB {t} đã vào khay.", "OK")
             self._hist_update(hid, robot=f"Khay {t.capitalize()}" + (" (chọn tay)" if job["manual"] else ""))
-            self._set_pcb_row("robot", "XONG", "green", f"{prog} · đã vào khay {t}")
             if not job["auto"]:
                 self._m_result = None
                 self._hist_id = None
@@ -725,7 +708,6 @@ class MasterApp(PlcMixin, ctk.CTk):
         else:
             why = self.robot.executor.error_message or state.value
             self.log(f"Robot: {prog} không hoàn thành ({why}).", "ERROR")
-            self._set_pcb_row("robot", "DỪNG", "red", why[:70])
             self._hist_update(hid, robot=f"LỖI: {why}"[:300])
             if job["auto"]:
                 self._auto_robot_err = f"{prog} không hoàn thành ({why})"
@@ -741,7 +723,7 @@ class MasterApp(PlcMixin, ctk.CTk):
 
     def _build_current_pcb_card(self, parent):
         """2 ô ảnh ở trên (giãn theo thẻ): trái = Camera live (capture lặp lại), phải = ảnh kết quả inspect.
-        Bên dưới là 3 trạng thái (Pi / ảnh / robot) xếp 1 hàng + Kết luận."""
+        Bên dưới là Kết luận (chi tiết từng bước nằm ở tiến trình chu kỳ và Log)."""
         c = Card(parent, "PCB hiện tại", "🔍")
         b = c.body
         b.grid_columnconfigure(0, weight=1)
@@ -772,38 +754,12 @@ class MasterApp(PlcMixin, ctk.CTk):
         self._live_fail = 0                       # số lần capture lỗi liên tiếp
         self._live_times = []                     # thời điểm nhận 5 khung gần nhất (tính khung/s)
 
-        info = ctk.CTkFrame(b, fg_color="transparent")
-        info.grid(row=1, column=0, sticky="ew", pady=(12, 0))
-        self.pcb_rows = {}
-        rows = (("pi", "Kiểm tra (Raspberry Pi)", "CHƯA CÓ", "gray", "chưa có kết quả inspect"),
-                ("img", "Ảnh camera", "CHƯA CÓ", "gray", "bấm Chụp ảnh hoặc kiểm tra PCB"),
-                ("robot", "Robot phân loại", "CHỜ", "gray", "sẽ chạy chương trình theo kết quả"))
-        for i, (key, name, val, kind, note) in enumerate(rows):
-            info.grid_columnconfigure(i, weight=1, uniform="pcb")
-            cell = ctk.CTkFrame(info, fg_color="transparent")
-            cell.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 6, 0 if i == 2 else 6))
-            top = ctk.CTkFrame(cell, fg_color="transparent")
-            top.pack(fill="x")
-            ctk.CTkLabel(top, text=name, font=(F, 12), text_color=DIM, anchor="w").pack(side="left")
-            p = pill(top, val, kind, width=96)
-            p.pack(side="right")
-            n = ctk.CTkLabel(cell, text=note, font=(F, 10), text_color=DISABLED, anchor="w", justify="left",
-                             wraplength=220)
-            n.pack(fill="x", pady=(2, 0))
-            self.pcb_rows[key] = (p, n)
         res = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=10)
-        res.grid(row=2, column=0, sticky="ew", pady=(10, 0))
+        res.grid(row=1, column=0, sticky="ew", pady=(12, 0))
         ctk.CTkLabel(res, text="Kết luận", font=(FB, 18), text_color=DIM).pack(side="left", padx=16, pady=14)
         self.conclusion = ctk.CTkLabel(res, text="— chưa kiểm tra —", font=(FB, 32), text_color=DIM)
         self.conclusion.pack(side="right", padx=16, pady=14)
         return c
-
-    def _set_pcb_row(self, key, text, kind, note=None):
-        p, n = self.pcb_rows[key]
-        bg, fg = PILL[kind]
-        p.configure(text=text, fg_color=bg, text_color=fg)
-        if note is not None:
-            n.configure(text=note)
 
     def _show_camera_image(self, jpeg, target="result"):
         """Giải mã JPEG Pi gửi về và vẽ vào ô target ("live" | "result"). Trả về ảnh PIL, hoặc None nếu ảnh hỏng."""
