@@ -51,7 +51,7 @@ python pi_tcp_test_ui.py
 | lỗi bất kỳ | `{"id":N,"status":"error","message":"…"}` | — |
 
 - Phản hồi `inspect` được thêm **trường tùy ý** (vd `"defect": "thieu linh kien R12"`, `"led_last_digit": 4`). App
-  master in các trường này ra Log và thẻ "PCB hiện tại".
+  master in các trường này ra Log và thẻ "Camera" (dòng nguyên nhân dưới Kết luận).
 - **Nên** cho `inspect` gửi kèm ảnh đã dùng để kết luận (`"image_size": N` + JPEG). App master sẽ hiện ảnh đó cạnh kết
   quả. Không gửi kèm cũng được, khi đó master chỉ hiện ảnh của lần `capture` gần nhất.
 - Giới hạn: JSON ≤ 1 MB, ảnh ≤ 20 MB. Sai khung (độ dài vô lý, không phải JSON) thì PC coi là mất kết nối.

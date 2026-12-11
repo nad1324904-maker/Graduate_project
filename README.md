@@ -164,7 +164,7 @@ vào `UI/data/history/<ngày>.csv` (mở thẳng bằng Excel), kèm ảnh `hist
 bấm đúp 1 dòng để xem ảnh, **Xuất CSV** các dòng đang hiện. Thẻ **Thống kê hôm nay** ở tab Vận hành đếm từ lịch sử này.
 Thư mục `history/` không đưa lên git.
 
-**Camera live** (thẻ *PCB hiện tại*, tab Vận hành): ô trái **Camera live**, ô phải **Ảnh kết quả** (ảnh Pi dùng để kết
+**Camera live** (thẻ *Camera*, tab Vận hành): ô trái **Camera live**, ô phải **Ảnh kết quả** (ảnh Pi dùng để kết
 luận). Bấm **▶ Live**: app gửi lệnh `capture` lặp lại ở chế độ nền (không ghi Log, không làm Pi "bận"). Pi không có
 stream nên tốc độ chỉ khoảng 0,5–1 khung/s (mỗi lần `fswebcam` chụp full-HD mất 1–2 s). Lệnh `inspect` luôn được ưu
 tiên: live chỉ chụp tiếp khi không còn lệnh nào đang chờ, nên `inspect` chậm thêm tối đa 1 khung. Live tự dừng khi mất

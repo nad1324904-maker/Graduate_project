@@ -1,7 +1,7 @@
 """
 master_app.py — App MASTER (PC) của hệ thống kiểm tra & phân loại PCB: app DUY NHẤT của đồ án (chạy: python main.py).
 
-Tab:  Vận hành (AUTO / MANUAL, PCB hiện tại, thống kê) | Robot (nguyên giao diện điều khiển robot,
+Tab:  Vận hành (AUTO / MANUAL, Camera, thống kê) | Robot (nguyên giao diện điều khiển robot,
       ui/robot_panel.py) | Lịch sử | Cài đặt.
 Hiện trạng:
   - Robot: THẬT (kết nối STM32 ở tab Cài đặt → Kết nối thiết bị → Robot SCARA).
@@ -150,7 +150,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         # dùng chung với robot (ProgramExecutor cộng Z cho Step MOVE có đánh dấu xếp chồng)
         self.stack = StackStore()
         self._sort_job = None    # (chương trình, loại PCB, mã PCB, chọn tay?) robot đang chạy từ nút "Robot phân loại"
-        # Lịch sử PCB: CSV theo ngày ở data/history/ (+ ảnh). _hist_id = mã PCB của kết quả Pi đang hiện ở "PCB hiện tại"
+        # Lịch sử PCB: CSV theo ngày ở data/history/ (+ ảnh). _hist_id = mã PCB của kết quả Pi đang hiện ở thẻ "Camera"
         self.history = HistoryStore()
         self._hist_id = None
         self._last_visual = None   # MANUAL: (monotonic, code, mã PCB) của lần Kiểm tra PCB (ngoại quan) gần nhất
@@ -304,7 +304,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
         self._build_control_card(left).pack(fill="both", expand=True)
 
-        # ---- cột giữa: PCB hiện tại (ảnh camera to) ----
+        # ---- cột giữa: thẻ Camera (camera live + ảnh kết quả + Kết luận) ----
         self._build_current_pcb_card(v).grid(row=0, column=1, sticky="nsew")
 
         # ---- cột phải: thống kê + tiến trình ----
@@ -497,7 +497,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         return True
 
     def _capture(self):
-        """Lệnh capture: Pi chụp và gửi ảnh JPEG về, hiện ở thẻ PCB hiện tại."""
+        """Lệnh capture: Pi chụp và gửi ảnh JPEG về, hiện ở ô Camera live của thẻ Camera."""
         if not self._pi_ready("Chụp ảnh"):
             return
 
@@ -741,7 +741,7 @@ class MasterApp(PlcMixin, ctk.CTk):
     def _build_current_pcb_card(self, parent):
         """2 ô ảnh ở trên (giãn theo thẻ): trái = Camera live (capture lặp lại), phải = ảnh kết quả inspect.
         Bên dưới là Kết luận (chi tiết từng bước nằm ở tiến trình chu kỳ và Log)."""
-        c = Card(parent, "PCB hiện tại", "🔍")
+        c = Card(parent, "Camera", "🔍")
         b = c.body
         b.grid_columnconfigure(0, weight=1)
         b.grid_rowconfigure(0, weight=1)
@@ -1075,7 +1075,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         self._save_settings()
         self.log(f"Robot: PCB {t} → {name} (trước: {old}).", "OK")
         self._pm_refresh()
-        self._refresh_type()          # thẻ PCB hiện tại: "sẽ chạy ..."
+        self._refresh_type()          # thẻ Camera: cập nhật Kết luận
 
     def _pm_open_folder(self):
         try:
