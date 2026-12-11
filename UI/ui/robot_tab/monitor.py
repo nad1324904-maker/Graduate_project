@@ -83,7 +83,7 @@ class MonitorMixin:
                      font=("Segoe UI", 9), text_color=COL_TEXT_DISABLED,
                      wraplength=230, justify="left").pack(anchor="w", padx=10, pady=(2, 8))
 
-        # ---- Point: chọn / Move Here / Thay thế / Teach (dạy / thay điểm ngay ở tab Vận hành, không phải sang tab Lập trình) ----
+        # ---- Point: chọn / Move Here / Ghi đè / Teach (dạy / sửa điểm ngay ở tab Vận hành, không phải sang tab Lập trình) ----
         ref_row = ctk.CTkFrame(body, fg_color="transparent")
         ref_row.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         ctk.CTkLabel(ref_row, text="📍 Point", font=("Segoe UI Semibold", 11), text_color=COL_TEXT).pack(side="left")
@@ -91,10 +91,10 @@ class MonitorMixin:
                                              fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
                                              font=("Segoe UI", 11), state="disabled", command=self._on_teach_point)
         self.teach_quick_btn.pack(side="right")
-        self.replace_btn = ctk.CTkButton(ref_row, text="🔁 Thay thế", width=90, height=28, corner_radius=8,
-                                         fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
-                                         font=("Segoe UI", 11), state="disabled", command=self._on_replace_point)
-        self.replace_btn.pack(side="right", padx=(4, 0))
+        self.save_quick_btn = ctk.CTkButton(ref_row, text="💾 Ghi đè", width=84, height=28, corner_radius=8,
+                                            fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
+                                            font=("Segoe UI", 11), state="disabled", command=self._on_overwrite_point)
+        self.save_quick_btn.pack(side="right", padx=(4, 0))
         self.move_here_btn = ctk.CTkButton(ref_row, text="▶ Move Here", width=100, height=28, corner_radius=8,
                                             fg_color=COL_ACCENT, hover_color=COL_ACCENT_HOVER,
                                             font=("Segoe UI Semibold", 11), state="disabled",

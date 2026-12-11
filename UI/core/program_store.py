@@ -228,15 +228,6 @@ class ProgramStore:
                     return True
         return False
 
-    def point_usage(self, point_name):
-        """{tên chương trình: số Step MOVE tới point_name} — chỉ chương trình có dùng điểm này."""
-        usage = {}
-        for name in self.list_names():
-            n = sum(1 for s in self.programs[name]["steps"] if s["type"] == "MOVE" and s["point"] == point_name)
-            if n:
-                usage[name] = n
-        return usage
-
     def rename_point_reference(self, old_name, new_name):
         """Khi Point được đổi tên, cập nhật lại mọi Step MOVE đang tham
         chiếu tên cũ — tránh Program bị tham chiếu treo (mục 15)."""
