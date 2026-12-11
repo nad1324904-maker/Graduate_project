@@ -523,6 +523,7 @@ class MasterApp(PlcMixin, ctk.CTk):
         valid = {"visual": ("PASS", "FAIL1"), "function": ("PASS", "FAIL2")}.get(stage, PI_RESULTS)
         what = {"visual": "ngoại quan", "function": "chức năng"}.get(stage, "PCB")
         self.conclusion.configure(text="— đang kiểm tra —", text_color=DIM)
+        self._set_detail(f"Pi đang kiểm tra {what}...")
 
         def done(reply, img, rtt, err):
             code = (reply or {}).get("result")
@@ -531,6 +532,7 @@ class MasterApp(PlcMixin, ctk.CTk):
                 if record and stage == "visual":
                     self._last_visual = None
                 self.conclusion.configure(text="— lỗi kiểm tra —", text_color=RED)
+                self._set_detail(str(why), RED)
                 self.log(f"Pi: kiểm tra {what} thất bại — {why}", "ERROR")
                 if on_done:
                     on_done(None, str(why))
@@ -547,12 +549,13 @@ class MasterApp(PlcMixin, ctk.CTk):
             if img:
                 self._show_camera_image(img)
             self._m_result = text
+            self._m_detail = self._detail_text(code, stage, reply.get("defect"))
             self._refresh_type()
             self.log(f"Pi: kết quả kiểm tra {what} {code} → {text} ({note}).", "OK" if code == "PASS" else "WARN")
             if record:
                 self._record_manual(code, stage, pt, rtt, img, ", ".join(f"{k}={v}" for k, v in extra.items()))
             if on_done:
-                on_done(code, {"img": img, "rtt": rtt, "pi_ms": pt,
+                on_done(code, {"img": img, "rtt": rtt, "pi_ms": pt, "defect": reply.get("defect"),
                                "note": ", ".join(f"{k}={v}" for k, v in extra.items())})
         if stage:
             self.pi.request("inspect", done, stage=stage)
@@ -616,6 +619,20 @@ class MasterApp(PlcMixin, ctk.CTk):
         else:
             self.conclusion.configure(text=f"PCB {t}" + (" (chọn tay)" if manual else ""),
                                       text_color={"green": GREEN, "amber": AMBER, "red": RED}[kind])
+        self._set_detail("" if t is None or manual else self._m_detail)
+
+    def _set_detail(self, text, color=DIM):
+        """Dòng nguyên nhân nhỏ dưới chữ Kết luận."""
+        self.conclusion_detail.configure(text=text, text_color=color)
+
+    @staticmethod
+    def _detail_text(code, stage, defect):
+        """Nguyên nhân hiện dưới Kết luận: lỗi Pi gửi về, hoặc câu mô tả bước đã đạt."""
+        if defect:
+            return str(defect)
+        if code != "PASS":
+            return ""
+        return {"visual": "ngoại quan đạt (đủ linh kiện, đúng chiều)", "function": "LED đếm đúng 0 → 9"}.get(stage, "đạt")
 
     def _clear_manual_result(self):
         self._m_result = None
@@ -757,8 +774,15 @@ class MasterApp(PlcMixin, ctk.CTk):
         res = ctk.CTkFrame(b, fg_color=INPUT, corner_radius=10)
         res.grid(row=1, column=0, sticky="ew", pady=(12, 0))
         ctk.CTkLabel(res, text="Kết luận", font=(FB, 18), text_color=DIM).pack(side="left", padx=16, pady=14)
-        self.conclusion = ctk.CTkLabel(res, text="— chưa kiểm tra —", font=(FB, 32), text_color=DIM)
-        self.conclusion.pack(side="right", padx=16, pady=14)
+        box = ctk.CTkFrame(res, fg_color="transparent")
+        box.pack(side="right", padx=16, pady=10)
+        self.conclusion = ctk.CTkLabel(box, text="— chưa kiểm tra —", font=(FB, 32), text_color=DIM)
+        self.conclusion.pack(anchor="e")
+        # Nguyên nhân dưới chữ kết luận (trường "defect" Pi gửi về / lý do Pi lỗi)
+        self.conclusion_detail = ctk.CTkLabel(box, text="", font=(F, 14), text_color=DIM, justify="right",
+                                              wraplength=520)
+        self.conclusion_detail.pack(anchor="e")
+        self._m_detail = ""                       # nguyên nhân của kết quả MANUAL đang hiện
         return c
 
     def _show_camera_image(self, jpeg, target="result"):

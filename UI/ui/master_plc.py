@@ -599,6 +599,14 @@ class PlcMixin:
         text = {"PASS": "ĐẠT", "FAIL1": "LỖI 1", "FAIL2": "LỖI 2"}[code]
         kind = {"PASS": "green", "FAIL1": "amber", "FAIL2": "red"}[code]
         self.conclusion.configure(text=f"PCB {text}", text_color={"green": M.GREEN, "amber": M.AMBER, "red": M.RED}[kind])
+        # Nguyên nhân: lỗi Pi gửi về; ĐẠT thì ghi cả 2 bước đã qua; có bước chọn tay thì nói rõ
+        defects = [str(i["defect"]) for i in infos if i.get("defect")]
+        detail = " · ".join(defects)
+        if not detail and code == "PASS":
+            detail = "ngoại quan đạt · LED đếm đúng 0 → 9" if len(infos) > 1 else "đạt"
+        if any(i.get("manual") for i in infos):
+            detail = " · ".join(filter(None, [detail, "có bước chọn kết quả tay"]))
+        self._set_detail(detail)
         return row["id"]
 
     # ---- Pi lỗi / chưa có Pi: "Kiểm tra lại" hoặc chọn kết quả tay ----
