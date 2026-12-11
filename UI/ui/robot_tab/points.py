@@ -1,6 +1,8 @@
 """points.py — Bảng POINTS (tab Lập trình): Teach / Save Position / Rename / Delete; chọn Point tham chiếu cho
 Move Here (ô chọn Point ở tab Vận hành dùng chung lựa chọn này)."""
 
+from tkinter import messagebox
+
 import customtkinter as ctk
 
 from comm.errors import UartError
@@ -119,21 +121,56 @@ class PointsMixin:
             self._log(str(e), "ERROR")
 
     def _on_save_position(self):
+        """Ghi đè Point đang chọn bằng vị trí actual (nút Save Position tab Lập trình / 💾 Ghi đè tab Vận hành).
+        Điểm đi kèm (cùng J1/J2/J3, chỉ khác Z, vd 'Upper pick' của 'Pick') được hỏi để dời theo, giữ nguyên dZ."""
         if not self._connected():
-            self._log("Save Position cần vị trí actual thật — hãy kết nối STM32 trước.", "WARN")
+            self._log("Ghi đè Point cần vị trí actual thật — hãy kết nối STM32 trước.", "WARN")
             return
         if not self._home_ready():
-            self._log("Bị chặn: chưa HOME nên vị trí actual chưa đáng tin — hãy bấm HOME trước khi Save Position.", "WARN")
+            self._log("Bị chặn: chưa HOME nên vị trí actual chưa đáng tin — hãy bấm HOME trước khi ghi đè Point.", "WARN")
             return
-        if not self.selected_point:
-            self._log("Chưa chọn Point nào — hãy chọn 1 dòng trong bảng, hoặc dùng Teach Point.", "WARN")
+        name = self.selected_point
+        if not name:
+            self._log("Chưa chọn Point nào — hãy chọn Point (ô 📍 Point hoặc bảng POINTS), hoặc dùng Teach Point.", "WARN")
             return
         try:
-            self.point_store.update(self.selected_point, self.backend.get_actual_position())
-            self._log(f"Save Position: cập nhật '{self.selected_point}' theo vị trí actual hiện tại.", "OK")
-            self._refresh_point_list()
+            followers = self.point_store.followers(name)
+            actual = self.backend.get_actual_position()
         except PointError as e:
             self._log(str(e), "ERROR")
+            return
+        old = self.point_store.get(name)
+        delta = ", ".join(f"{a} {actual[a] - old[a]:+.2f}{UNITS[a]}" for a in AXES)
+        text = f"Ghi đè Point '{name}' bằng vị trí hiện tại của robot?\n\nThay đổi: {delta}"
+        if followers:
+            listing = "\n".join(f"   • {n}  (Z {dz:+.1f} mm so với '{name}')" for n, dz in followers)
+            text += (f"\n\nĐiểm đi kèm (cùng J1/J2/J3, chỉ khác Z):\n{listing}\n\n"
+                     f"Yes = dời cả các điểm đi kèm theo (giữ nguyên chênh lệch Z)\n"
+                     f"No = chỉ ghi đè '{name}'\nCancel = hủy")
+            answer = messagebox.askyesnocancel("Ghi đè Point", text, parent=self)
+            if answer is None:
+                return
+            if not answer:
+                followers = []
+        elif not messagebox.askyesno("Ghi đè Point", text, parent=self):
+            return
+        z_lo, z_hi = (getattr(self.backend, "joint_limits", None) or {}).get("Z", (float("-inf"), float("inf")))
+        bad = [n for n, dz in followers if not z_lo - 0.01 <= actual["Z"] + dz <= z_hi + 0.01]
+        if bad:
+            self._log(f"Không ghi đè: điểm đi kèm {', '.join(bad)} sẽ có Z ngoài giới hạn [{z_lo:g}, {z_hi:g}] mm — "
+                      f"hạ/nâng robot rồi thử lại, hoặc chọn No để chỉ ghi đè '{name}'.", "ERROR")
+            return
+        try:
+            moved = self.point_store.update_group(name, actual, followers)
+        except PointError as e:
+            self._log(str(e), "ERROR")
+            return
+        extra = f" + dời theo {', '.join(moved)}" if moved else ""
+        self._log(f"Ghi đè Point '{name}' theo vị trí hiện tại ({delta}){extra}. Mọi chương trình dùng điểm này "
+                  "tự chạy theo vị trí mới.", "OK")
+        if self.loaded_reference and self.point_store.exists(self.loaded_reference[0]):
+            self.loaded_reference = (self.loaded_reference[0], self.point_store.get(self.loaded_reference[0]))
+        self._refresh_point_list()
 
     def _on_rename_point(self):
         if not self.selected_point:
