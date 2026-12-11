@@ -286,8 +286,8 @@ class ControlMixin:
         self.xyz_fill_btn.configure(state="normal" if connected else "disabled")
         self.move_here_btn.configure(state="normal" if jog_ok and self.loaded_reference else "disabled")
         self.teach_quick_btn.configure(state="normal" if connected and self._home_ready() else "disabled")
-        self.save_quick_btn.configure(state="normal" if connected and self._home_ready() and self.selected_point
-                                      else "disabled")
+        self.replace_btn.configure(state="normal" if self.selected_point and self.executor.state not in
+                                   (ExecState.RUNNING, ExecState.PAUSED) else "disabled")
 
         manual_ok = connected and self._manual_action_allowed() and not self.backend.is_homing() and not estop
         self.home_btn.configure(state="normal" if manual_ok else "disabled")

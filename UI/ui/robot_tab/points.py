@@ -1,14 +1,14 @@
 """points.py — Bảng POINTS (tab Lập trình): Teach / Save Position / Rename / Delete; chọn Point tham chiếu cho
-Move Here (ô chọn Point ở tab Vận hành dùng chung lựa chọn này)."""
-
-from tkinter import messagebox
+Move Here (ô chọn Point ở tab Vận hành dùng chung lựa chọn này). Nút 🔁 Thay thế (tab Vận hành): dùng Point đang
+chọn thay cho 1 Point cũ trong MỌI chương trình."""
 
 import customtkinter as ctk
 
 from comm.errors import UartError
 from core.point_store import PointError
+from core.program_executor import ExecState
 from ui.theme import (
-    AXES, COL_ACCENT, COL_ACCENT_HOVER, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_TEXT_DIM,
+    AXES, COL_ACCENT, COL_ACCENT_HOVER, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_INPUT, COL_TEXT_DIM,
     UNITS
 )
 from ui.widgets import Card, PointTableRow
@@ -121,56 +121,73 @@ class PointsMixin:
             self._log(str(e), "ERROR")
 
     def _on_save_position(self):
-        """Ghi đè Point đang chọn bằng vị trí actual (nút Save Position tab Lập trình / 💾 Ghi đè tab Vận hành).
-        Điểm đi kèm (cùng J1/J2/J3, chỉ khác Z, vd 'Upper pick' của 'Pick') được hỏi để dời theo, giữ nguyên dZ."""
         if not self._connected():
-            self._log("Ghi đè Point cần vị trí actual thật — hãy kết nối STM32 trước.", "WARN")
+            self._log("Save Position cần vị trí actual thật — hãy kết nối STM32 trước.", "WARN")
             return
         if not self._home_ready():
-            self._log("Bị chặn: chưa HOME nên vị trí actual chưa đáng tin — hãy bấm HOME trước khi ghi đè Point.", "WARN")
+            self._log("Bị chặn: chưa HOME nên vị trí actual chưa đáng tin — hãy bấm HOME trước khi Save Position.", "WARN")
             return
-        name = self.selected_point
-        if not name:
-            self._log("Chưa chọn Point nào — hãy chọn Point (ô 📍 Point hoặc bảng POINTS), hoặc dùng Teach Point.", "WARN")
-            return
-        try:
-            followers = self.point_store.followers(name)
-            actual = self.backend.get_actual_position()
-        except PointError as e:
-            self._log(str(e), "ERROR")
-            return
-        old = self.point_store.get(name)
-        delta = ", ".join(f"{a} {actual[a] - old[a]:+.2f}{UNITS[a]}" for a in AXES)
-        text = f"Ghi đè Point '{name}' bằng vị trí hiện tại của robot?\n\nThay đổi: {delta}"
-        if followers:
-            listing = "\n".join(f"   • {n}  (Z {dz:+.1f} mm so với '{name}')" for n, dz in followers)
-            text += (f"\n\nĐiểm đi kèm (cùng J1/J2/J3, chỉ khác Z):\n{listing}\n\n"
-                     f"Yes = dời cả các điểm đi kèm theo (giữ nguyên chênh lệch Z)\n"
-                     f"No = chỉ ghi đè '{name}'\nCancel = hủy")
-            answer = messagebox.askyesnocancel("Ghi đè Point", text, parent=self)
-            if answer is None:
-                return
-            if not answer:
-                followers = []
-        elif not messagebox.askyesno("Ghi đè Point", text, parent=self):
-            return
-        z_lo, z_hi = (getattr(self.backend, "joint_limits", None) or {}).get("Z", (float("-inf"), float("inf")))
-        bad = [n for n, dz in followers if not z_lo - 0.01 <= actual["Z"] + dz <= z_hi + 0.01]
-        if bad:
-            self._log(f"Không ghi đè: điểm đi kèm {', '.join(bad)} sẽ có Z ngoài giới hạn [{z_lo:g}, {z_hi:g}] mm — "
-                      f"hạ/nâng robot rồi thử lại, hoặc chọn No để chỉ ghi đè '{name}'.", "ERROR")
+        if not self.selected_point:
+            self._log("Chưa chọn Point nào — hãy chọn 1 dòng trong bảng, hoặc dùng Teach Point.", "WARN")
             return
         try:
-            moved = self.point_store.update_group(name, actual, followers)
+            self.point_store.update(self.selected_point, self.backend.get_actual_position())
+            self._log(f"Save Position: cập nhật '{self.selected_point}' theo vị trí actual hiện tại.", "OK")
+            self._refresh_point_list()
         except PointError as e:
             self._log(str(e), "ERROR")
+
+    def _on_replace_point(self):
+        """🔁 Thay thế: Point đang chọn (vd 'pick1' vừa Teach) thay cho 1 Point cũ (vd 'Pick') trong mọi Step MOVE
+        của mọi chương trình. Point cũ vẫn giữ lại — muốn quay về thì Thay thế ngược."""
+        new = self.selected_point
+        if not new or not self.point_store.exists(new):
+            self._log("Thay thế: chọn trước Point MỚI (vd vừa Teach 'pick1') ở ô 📍 Point.", "WARN")
             return
-        extra = f" + dời theo {', '.join(moved)}" if moved else ""
-        self._log(f"Ghi đè Point '{name}' theo vị trí hiện tại ({delta}){extra}. Mọi chương trình dùng điểm này "
-                  "tự chạy theo vị trí mới.", "OK")
-        if self.loaded_reference and self.point_store.exists(self.loaded_reference[0]):
-            self.loaded_reference = (self.loaded_reference[0], self.point_store.get(self.loaded_reference[0]))
-        self._refresh_point_list()
+        if self.executor.state in (ExecState.RUNNING, ExecState.PAUSED):
+            self._log("Thay thế: đang chạy chương trình — đợi chạy xong hoặc STOP rồi mới thay.", "WARN")
+            return
+        olds = [n for n in self.point_store.list_names() if n != new and self.program_store.point_usage(n)]
+        if not olds:
+            self._log("Thay thế: chưa có chương trình nào dùng Point khác để thay.", "WARN")
+            return
+
+        dlg = ctk.CTkToplevel(self)
+        dlg.title("Thay thế Point")
+        dlg.resizable(False, False)
+        dlg.transient(self.winfo_toplevel())
+        ctk.CTkLabel(dlg, text=f"Dùng Point  '{new}'  thay cho Point cũ:", font=("Segoe UI Semibold", 13)
+                     ).pack(anchor="w", padx=16, pady=(14, 6))
+        summary = ctk.CTkLabel(dlg, text="", font=("Segoe UI", 12), justify="left", anchor="w")
+
+        def show(old):
+            usage = self.program_store.point_usage(old)
+            lines = "\n".join(f"   • {p}: {n} step" for p, n in usage.items())
+            summary.configure(text=f"Sẽ đổi '{old}' → '{new}' trong:\n{lines}\n\n"
+                                   f"Point '{old}' vẫn giữ lại (muốn quay về thì Thay thế ngược).")
+        choice = ctk.CTkOptionMenu(dlg, values=olds, width=260, fg_color=COL_INPUT, button_color=COL_BTN_DARK,
+                                   button_hover_color=COL_BTN_DARK_HOVER, font=("Segoe UI", 12), command=show)
+        choice.set(olds[0])
+        choice.pack(anchor="w", padx=16)
+        summary.pack(anchor="w", padx=16, pady=(10, 0))
+        show(olds[0])
+
+        def apply():
+            old = choice.get()
+            usage = self.program_store.point_usage(old)
+            dlg.destroy()
+            self.program_store.rename_point_reference(old, new)
+            done = ", ".join(f"{p} ({n} step)" for p, n in usage.items())
+            self._log(f"Thay thế: '{old}' → '{new}' trong {done}. Point '{old}' vẫn còn trong danh sách.", "OK")
+            self._refresh_step_list()
+
+        btns = ctk.CTkFrame(dlg, fg_color="transparent")
+        btns.pack(fill="x", padx=16, pady=14)
+        ctk.CTkButton(btns, text="Hủy", width=90, fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
+                      command=dlg.destroy).pack(side="right")
+        ctk.CTkButton(btns, text="🔁 Thay thế", width=110, fg_color=COL_ACCENT, hover_color=COL_ACCENT_HOVER,
+                      font=("Segoe UI Semibold", 12), command=apply).pack(side="right", padx=(0, 8))
+        dlg.after(100, dlg.grab_set)                  # chặn bấm cửa sổ chính khi hộp đang mở
 
     def _on_rename_point(self):
         if not self.selected_point:

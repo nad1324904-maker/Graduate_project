@@ -17,9 +17,6 @@ from core.paths import DATA_DIR
 
 DEFAULT_POINTS_FILE = os.path.join(DATA_DIR, "points.json")
 AXES = ["J1", "J2", "J3", "Z"]
-JOINTS = ("J1", "J2", "J3")
-FOLLOW_TOL_DEG = 0.05      # J1/J2/J3 lệch nhau ≤ mức này = "cùng chỗ" (encoder J3: 1 count = 0.005°)
-FOLLOW_MIN_DZ_MM = 0.5     # và Z khác nhau ít nhất mức này = điểm phía trên / phía dưới của nhau
 
 
 class PointError(Exception):
@@ -79,37 +76,6 @@ class PointStore:
             raise PointError(f"Point '{name}' không tồn tại — hãy Teach Point để tạo mới.")
         self.points[name] = {axis: float(values[axis]) for axis in AXES}
         self._save()
-
-    def followers(self, name):
-        """Các Point "đi kèm" name: cùng J1/J2/J3 (lệch ≤ FOLLOW_TOL_DEG), chỉ khác Z — vd 'Upper pick' của 'Pick'.
-        Trả [(tên, dZ = Z điểm đó − Z của name)]."""
-        if name not in self.points:
-            raise PointError(f"Point '{name}' không tồn tại.")
-        base = self.points[name]
-        out = []
-        for other, v in self.points.items():
-            if other == name:
-                continue
-            dz = float(v["Z"]) - float(base["Z"])
-            if abs(dz) >= FOLLOW_MIN_DZ_MM and all(abs(float(v[a]) - float(base[a])) <= FOLLOW_TOL_DEG for a in JOINTS):
-                out.append((other, dz))
-        return sorted(out)
-
-    def update_group(self, name, values: dict, followers=()):
-        """Save Position cho name, các điểm trong followers dời theo: J1/J2/J3 = của name, Z = Z mới + dZ cũ.
-        Ghi file 1 lần. Trả {tên: giá trị mới} của các điểm đi kèm."""
-        if name not in self.points:
-            raise PointError(f"Point '{name}' không tồn tại — hãy Teach Point để tạo mới.")
-        new = {axis: float(values[axis]) for axis in AXES}
-        moved = {}
-        for other, dz in followers:
-            if other not in self.points:
-                raise PointError(f"Point '{other}' không tồn tại.")
-            moved[other] = {**{a: new[a] for a in JOINTS}, "Z": new["Z"] + float(dz)}
-        self.points[name] = new
-        self.points.update(moved)
-        self._save()
-        return moved
 
     def rename(self, old_name, new_name):
         new_name = new_name.strip()
