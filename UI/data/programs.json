@@ -1,10 +1,10 @@
 {
-  "Chương trình 1": {
+  "Chương trình dat": {
     "description": "",
     "steps": [
       {
         "type": "MOVE",
-        "point": "Upper pick"
+        "point": "upper pick2"
       },
       {
         "type": "DELAY",
@@ -12,7 +12,7 @@
       },
       {
         "type": "MOVE",
-        "point": "Pick"
+        "point": "pick2"
       },
       {
         "type": "DELAY",
@@ -23,20 +23,8 @@
         "action": "ON"
       },
       {
-        "type": "DELAY",
-        "seconds": 0.2
-      },
-      {
         "type": "MOVE",
-        "point": "Upper pick"
-      },
-      {
-        "type": "DELAY",
-        "seconds": 0.2
-      },
-      {
-        "type": "MOVE",
-        "point": "Upper Dat"
+        "point": "upper pick2"
       },
       {
         "type": "DELAY",
@@ -44,7 +32,16 @@
       },
       {
         "type": "MOVE",
-        "point": "Dat"
+        "point": "UPPER DAT1"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "place dat1",
+        "stack": "DAT"
       },
       {
         "type": "DELAY",
@@ -60,7 +57,7 @@
       },
       {
         "type": "MOVE",
-        "point": "Upper Dat"
+        "point": "UPPER DAT1"
       },
       {
         "type": "DELAY",
@@ -68,7 +65,147 @@
       },
       {
         "type": "MOVE",
-        "point": "Upper pick"
+        "point": "upper pick2"
+      }
+    ]
+  },
+  "Chương trình loi1": {
+    "description": "",
+    "steps": [
+      {
+        "type": "MOVE",
+        "point": "upper pick2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "pick2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "GRIP",
+        "action": "ON"
+      },
+      {
+        "type": "MOVE",
+        "point": "upper pick2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "upper loi1"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "place loi1",
+        "stack": "LOI1"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "GRIP",
+        "action": "OFF"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "upper loi1"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "upper pick2"
+      }
+    ]
+  },
+  "Chương trình loi2": {
+    "description": "",
+    "steps": [
+      {
+        "type": "MOVE",
+        "point": "upper pick2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "pick2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "GRIP",
+        "action": "ON"
+      },
+      {
+        "type": "MOVE",
+        "point": "upper pick2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "upper loi2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "place loi2",
+        "stack": "LOI2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "GRIP",
+        "action": "OFF"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "upper loi2"
+      },
+      {
+        "type": "DELAY",
+        "seconds": 0.2
+      },
+      {
+        "type": "MOVE",
+        "point": "upper pick2"
       }
     ]
   }

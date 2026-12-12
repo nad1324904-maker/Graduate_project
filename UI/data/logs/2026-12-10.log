@@ -1,0 +1,14 @@
+19:29:47.078 [INFO ] ========== App master khởi động ==========
+19:29:51.151 [INFO ] Khởi động app master. PLC, Raspberry Pi, robot: kết nối ở tab Cài đặt → Kết nối thiết bị.
+19:30:03.791 [INFO ] Chuyển sang chế độ MANUAL.
+19:30:04.621 [INFO ] Chuyển sang chế độ AUTO.
+19:30:05.068 [INFO ] Chuyển sang chế độ MANUAL.
+19:30:05.598 [INFO ] Chuyển sang chế độ AUTO.
+19:30:05.924 [INFO ] Chuyển sang chế độ MANUAL.
+19:30:06.293 [INFO ] Chuyển sang chế độ AUTO.
+19:30:06.604 [INFO ] Chuyển sang chế độ MANUAL.
+19:30:06.930 [INFO ] Chuyển sang chế độ AUTO.
+19:30:07.249 [INFO ] Chuyển sang chế độ MANUAL.
+19:30:07.597 [INFO ] Chuyển sang chế độ AUTO.
+19:30:07.937 [INFO ] Chuyển sang chế độ MANUAL.
+20:56:50.415 [INFO ] ========== Đóng app master ==========
