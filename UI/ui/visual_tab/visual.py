@@ -17,7 +17,7 @@ import customtkinter as ctk
 
 from comm.errors import UartError
 from core import robot_config
-from core.paths import DATA_DIR
+from core.paths import PID_DIR
 from ui.theme import (
     AXES, COL_ACCENT, COL_AMBER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_CANVAS, COL_GREEN,
     COL_GRID_MAJOR, COL_PANEL_BORDER, COL_PLOT_BAND, COL_TEXT, COL_TEXT_DIM, COL_TEXT_DISABLED,
@@ -237,8 +237,9 @@ class VisualMixin:
             self._log("Chưa có dữ liệu đồ thị để lưu (cần kết nối và mở tab Giám sát).", "WARN")
             return
         unit = UNITS[axis]
+        os.makedirs(PID_DIR, exist_ok=True)
         path = filedialog.asksaveasfilename(
-            title="Lưu dữ liệu đồ thị", defaultextension=".csv", initialdir=DATA_DIR,
+            title="Lưu dữ liệu đồ thị", defaultextension=".csv", initialdir=PID_DIR,
             initialfile=f"trace_{axis}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
             filetypes=[("CSV", "*.csv")])
         if not path:

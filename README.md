@@ -245,7 +245,7 @@ d_Z = z + h2
   - Chọn trục J1, J2, J3 hoặc Z, và cửa sổ thời gian 5, 10 hoặc 30 s.
   - Khung trên vẽ vị trí **đặt** (quỹ đạo), **thực** (encoder) và **đích**.
   - Khung dưới vẽ **sai số bám** cùng dải vùng chết. Bên dưới ghi sai số hiện tại, sai số lớn nhất và RMS. Dùng để chỉnh PID và lấy hình cho báo cáo.
-  - Nút **Dừng hình** giữ nguyên đồ thị để chụp. Nút **Lưu CSV** xuất 60 s dữ liệu gần nhất để vẽ lại bằng Excel hoặc MATLAB.
+  - Nút **Dừng hình** giữ nguyên đồ thị để chụp. Nút **Lưu CSV** xuất 60 s dữ liệu gần nhất để vẽ lại bằng Excel hoặc MATLAB; hộp thoại mở sẵn thư mục [Du_lieu_PID/](Du_lieu_PID/) ở gốc dự án.
 - **Hiệu năng:**
   - Vẽ bằng `tk.Canvas` (không dùng matplotlib), 10 lần/giây, và **chỉ khi tab đang mở**.
   - Telemetry `T` 50 Hz chỉ được bật (`SEL <trục>`) khi tab mở. Rời tab thì GUI gửi `SEL 0`, STM32 ngừng gửi.
