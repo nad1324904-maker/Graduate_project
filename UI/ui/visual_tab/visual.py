@@ -20,8 +20,8 @@ from comm.errors import UartError
 from core import robot_config
 from core.paths import PID_DIR
 from ui.theme import (
-    AXES, COL_ACCENT, COL_AMBER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_CANVAS, COL_GREEN,
-    COL_GRID_MAJOR, COL_PANEL_BORDER, COL_PLOT_BAND, COL_TEXT, COL_TEXT_DIM, COL_TEXT_DISABLED,
+    AXES, COL_ACCENT, COL_ACCENT_HOVER, COL_AMBER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_CANVAS, COL_GREEN,
+    COL_GRID_MAJOR, COL_INPUT, COL_PANEL_BORDER, COL_PLOT_BAND, COL_TEXT, COL_TEXT_DIM, COL_TEXT_DISABLED,
     SEGMENTED_STYLE, UNITS
 )
 from ui.widgets import Card
@@ -29,6 +29,8 @@ from ui.widgets import Card
 FONT = ("Segoe UI", 9)
 FONT_B = ("Segoe UI Semibold", 10)
 PLOT_WINDOWS = {"5 s": 5.0, "10 s": 10.0, "30 s": 30.0}
+JOG_STEPS = {"°": ("1", "5", "10", "30", "90"), "mm": ("1", "5", "10", "50")}   # bước JOG mini (tab Giám sát)
+PID_KEYS = (("kp", "Kp"), ("ki", "Ki"), ("kd", "Kd"), ("deadband", "DB"))
 MAX_PLOT_POINTS = 600
 
 
@@ -70,12 +72,91 @@ class VisualMixin:
                                              fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
                                              font=("Segoe UI", 11), command=self._on_toggle_plot_freeze)
         self.plot_freeze_btn.pack(side="right", padx=6)
+        self._build_plot_tools(body)
 
         self.plot_canvas = tk.Canvas(body, bg=COL_CANVAS, highlightthickness=0, width=520, height=300)
         self.plot_canvas.pack(fill="both", expand=True)
         self.plot_stats = ctk.CTkLabel(body, text="", font=("Consolas", 11), text_color=COL_TEXT_DIM, anchor="w")
         self.plot_stats.pack(fill="x", pady=(6, 0))
         return card
+
+    def _build_plot_tools(self, body):
+        """Hàng công cụ test PID ngay trên đồ thị (khỏi đổi tab): JOG mini cho trục đang xem + ô PID + Apply."""
+        tools = ctk.CTkFrame(body, fg_color=COL_INPUT, corner_radius=10)
+        tools.pack(fill="x", pady=(0, 6))
+        btn_kw = dict(height=28, corner_radius=8, fg_color=COL_BTN_DARK, hover_color=COL_BTN_DARK_HOVER,
+                      font=("Segoe UI Semibold", 12))
+        # ---- JOG mini: dùng đúng _on_jog_request của tab Vận hành (cùng kiểm tra an toàn) ----
+        self.plot_jog_label = ctk.CTkLabel(tools, text="", font=("Segoe UI Semibold", 11), text_color=COL_TEXT)
+        self.plot_jog_label.pack(side="left", padx=(10, 6), pady=6)
+        ctk.CTkButton(tools, text="−", width=34, command=lambda: self._on_plot_jog(-1), **btn_kw).pack(side="left")
+        self.plot_step_seg = ctk.CTkSegmentedButton(tools, values=list(JOG_STEPS["°"]), height=28,
+                                                    font=("Segoe UI", 11), **SEGMENTED_STYLE)
+        self.plot_step_seg.pack(side="left", padx=4)
+        ctk.CTkButton(tools, text="+", width=34, command=lambda: self._on_plot_jog(+1), **btn_kw).pack(side="left")
+        self.plot_step_unit = ctk.CTkLabel(tools, text="", font=("Segoe UI", 11), text_color=COL_TEXT_DIM)
+        self.plot_step_unit.pack(side="left", padx=(4, 0))
+        # ---- PID của trục đang xem: ghi vào ô PID tab Settings rồi gọi đúng nút Apply ở đó ----
+        ctk.CTkButton(tools, text="✓ Apply PID", width=96, height=28, corner_radius=8, fg_color=COL_ACCENT,
+                      hover_color=COL_ACCENT_HOVER, font=("Segoe UI Semibold", 11),
+                      command=self._on_plot_apply_pid).pack(side="right", padx=(6, 10))
+        self.plot_pid_entries = {}
+        for key, label in reversed(PID_KEYS):
+            e = ctk.CTkEntry(tools, width=58, height=28, justify="center", font=("Segoe UI", 11))
+            e.pack(side="right", padx=(0, 6))
+            ctk.CTkLabel(tools, text=label, font=("Segoe UI", 11), text_color=COL_TEXT_DIM).pack(side="right", padx=(6, 3))
+            self.plot_pid_entries[key] = e
+        self._refresh_plot_tools()
+
+    def _refresh_plot_tools(self):
+        """Đổi trục đang xem: nhãn JOG, bộ bước (° / mm), và nạp PID của trục đó vào các ô."""
+        axis = self._trace_axis_choice
+        unit = UNITS[axis]
+        steps = JOG_STEPS["mm" if unit == "mm" else "°"]
+        self.plot_jog_label.configure(text=f"JOG {axis}")
+        self.plot_step_unit.configure(text=unit)
+        self.plot_step_seg.configure(values=list(steps))
+        if self.plot_step_seg.get() not in steps:
+            self.plot_step_seg.set("10")
+        values = self._pid_values(axis)
+        for key, e in self.plot_pid_entries.items():
+            e.delete(0, "end")
+            e.insert(0, values.get(key, ""))
+
+    def _pid_values(self, axis):
+        """PID của trục (chuỗi): lấy từ ô PID tab Settings nếu đã dựng, không thì từ robot_config.json."""
+        rows = getattr(self, "set_entries", {}).get("pid", {}).get(axis)
+        if rows:
+            return {key: rows[key].get().strip() for key, _ in PID_KEYS}
+        try:
+            pid = robot_config.load_config()["pid"][axis]
+        except (robot_config.ConfigError, KeyError):
+            return {}
+        return {key: f"{pid[key]:g}" for key, _ in PID_KEYS if key in pid}
+
+    def _on_plot_jog(self, direction):
+        self._plot_frozen = None                     # đang "dừng hình" thì cho chạy lại để thấy chuyển động mới
+        self.plot_freeze_btn.configure(text="⏸ Dừng hình")
+        self._on_jog_request(self._trace_axis_choice, direction, float(self.plot_step_seg.get()))
+
+    def _on_plot_apply_pid(self):
+        axis = self._trace_axis_choice
+        rows = getattr(self, "set_entries", {}).get("pid", {}).get(axis)
+        if not rows:
+            self._log("Apply PID: chưa dựng được bảng Settings.", "ERROR")
+            return
+        for key, label in PID_KEYS:
+            text = self.plot_pid_entries[key].get().strip()
+            try:
+                float(text)
+            except ValueError:
+                self._log(f"Apply PID: {label} của {axis} = '{text}' không phải số.", "ERROR")
+                return
+            rows[key].delete(0, "end")
+            rows[key].insert(0, text)
+        self._log(f"Apply PID {axis}: " + ", ".join(f"{label} {self.plot_pid_entries[k].get().strip()}"
+                                                    for k, label in PID_KEYS) + " (ghi vào Settings → Apply).")
+        self._on_settings_apply()                    # kiểm tra hợp lệ, lưu robot_config.json, gửi xuống STM32
 
     # ============================================================
     # Mở / rời tab
@@ -86,6 +167,7 @@ class VisualMixin:
         except robot_config.ConfigError:
             self._visual_cfg = robot_config.get_default_config()
         self._set_trace(self._trace_axis_choice)
+        self._refresh_plot_tools()               # PID có thể vừa sửa ở tab Settings
         self._refresh_visual()
 
     def _on_visual_hide(self):
@@ -104,6 +186,7 @@ class VisualMixin:
         self._plot_frozen = None
         self.plot_freeze_btn.configure(text="⏸ Dừng hình")
         self._set_trace(axis)
+        self._refresh_plot_tools()
 
     def _on_toggle_plot_freeze(self):
         if self._plot_frozen is None:
@@ -229,6 +312,16 @@ class VisualMixin:
     # ============================================================
     # Xuất CSV
     # ============================================================
+    def _trace_file_name(self, axis):
+        """Tên gợi ý: trace_J1_Kp4.2_Ki1.2_Kd0.01_DB10_<giờ>.csv — PID lấy từ robot_config.json (bộ đã Apply/Save)."""
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        try:
+            pid = robot_config.load_config()["pid"][axis]
+            tag = "_".join(f"{label}{float(pid[key]):g}" for key, label in PID_KEYS)
+        except (robot_config.ConfigError, KeyError, TypeError, ValueError):
+            return f"trace_{axis}_{stamp}.csv"
+        return f"trace_{axis}_{tag}_{stamp}.csv"
+
     def _on_export_trace_csv(self):
         axis, data = self._current_trace()
         if self._plot_frozen is not None:
@@ -240,7 +333,7 @@ class VisualMixin:
         os.makedirs(PID_DIR, exist_ok=True)
         path = filedialog.asksaveasfilename(
             title="Lưu dữ liệu đồ thị", defaultextension=".csv", initialdir=PID_DIR,
-            initialfile=f"trace_{axis}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+            initialfile=self._trace_file_name(axis),
             filetypes=[("CSV", "*.csv")])
         if not path:
             return

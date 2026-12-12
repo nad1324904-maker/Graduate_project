@@ -248,7 +248,8 @@ d_Z = z + h2
   - Nút **Dừng hình** giữ nguyên đồ thị để chụp. Nút **Lưu CSV** xuất 60 s dữ liệu gần nhất để vẽ lại bằng Excel hoặc MATLAB; hộp thoại mở sẵn thư mục [Du_lieu_PID/](Du_lieu_PID/) ở gốc dự án.
 - **Hiệu năng:**
   - Vẽ bằng `tk.Canvas` (không dùng matplotlib), 10 lần/giây, và **chỉ khi tab đang mở**.
-  - Telemetry `T` 50 Hz (`SEL <trục>`) **ghi ngầm liên tục** từ lúc Connect, ở mọi tab (giữ 60 s gần nhất): JOG ở tab Vận hành rồi sang Giám sát vẫn thấy đủ đoạn vừa chạy → **⏸ Dừng hình → 💾 Lưu CSV**. Apply PID không làm mất dữ liệu; chỉ đổi trục mới xóa. Mỗi lúc chỉ ghi 1 trục (trục chọn lần cuối, mặc định J1).
+  - Telemetry `T` 50 Hz (`SEL <trục>`) **ghi ngầm liên tục** từ lúc Connect, ở mọi tab (giữ 60 s gần nhất): JOG ở tab Vận hành rồi sang Giám sát vẫn thấy đủ đoạn vừa chạy → **⏸ Dừng hình → 💾 Lưu CSV**.
+  - **Thử PID ngay trên tab Giám sát** (khỏi đổi tab): hàng công cụ dưới thanh chọn trục có **JOG mini − / +** cho trục đang xem (bước 1/5/10/30/90° hoặc 1/5/10/50 mm; dùng đúng kiểm tra an toàn của JOG tab Vận hành) và ô **Kp / Ki / Kd / DB + ✓ Apply PID** (ghi vào ô PID tab Settings rồi bấm Apply ở đó: lưu `robot_config.json` + gửi STM32). File CSV gợi ý tên kèm PID: `trace_J1_Kp4.2_Ki1.2_Kd0.01_DB10_<ngày>_<giờ>.csv`. Apply PID không làm mất dữ liệu; chỉ đổi trục mới xóa. Mỗi lúc chỉ ghi 1 trục (trục chọn lần cuối, mặc định J1).
 
 ---
 
