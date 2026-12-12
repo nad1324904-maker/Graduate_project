@@ -4,7 +4,8 @@
 Chay tren Pi (tu thu muc /home/pi/PCB):
     python3 tools/record_clip.py              # quay 60 s, Ctrl+C de dung som
     python3 tools/record_clip.py -t 90        # quay 90 s
-    python3 tools/record_clip.py --auto       # phoi sang tu dong (muot hon neu phong du sang)
+    python3 tools/record_clip.py --exposure 8000   # toi hon (mac dinh 15000)
+    python3 tools/record_clip.py --auto       # phoi sang tu dong
 
 Luc quay: TAT nut Live tren app master va khong cho Pi kiem tra (camera chi 1 chuong trinh dung duoc).
 Clip luu o ffi/clips/clip_<ngay_gio>.mp4 (khong mo duoc mp4 thi .avi). Xoay anh theo profile (giong app).
@@ -43,7 +44,9 @@ def main() -> int:
     ap.add_argument("-t", "--seconds", type=float, default=60, help="thoi gian quay, giay (mac dinh 60)")
     ap.add_argument("--camera", default="/dev/video0")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="profile: lay thong so camera + phep xoay")
-    ap.add_argument("--auto", action="store_true", help="phoi sang tu dong thay vi thong so profile")
+    ap.add_argument("--exposure", type=int, default=15000,
+                    help="phoi sang tay khi quay (mac dinh 15000: thay ro bo va so LED; profile kiem tra = 70000 bi loa)")
+    ap.add_argument("--auto", action="store_true", help="phoi sang tu dong (bo qua --exposure)")
     ap.add_argument("--fps", type=float, default=15, help="fps cua file (khung duoc nhan/bo theo thoi gian that)")
     ap.add_argument("--width", type=int, default=1280, help="chieu rong file (giu ti le)")
     ap.add_argument("--out", type=Path, default=ROOT / "ffi/clips")
@@ -52,9 +55,11 @@ def main() -> int:
     config = json.loads(a.config.read_text(encoding="utf-8"))
     profile = config.get("camera_controls") or None
     rotation = config.get("capture_rotation")
-    controls = dict(profile or {}, auto_exposure=3) if a.auto else profile
     if a.auto:
+        controls = dict(profile or {}, auto_exposure=3)
         controls.pop("exposure_time_absolute", None)
+    else:                                     # 12/12/2026: 70000 lam LED loa, 15000 thay ro ca bo lan so
+        controls = dict(profile or {}, auto_exposure=1, exposure_time_absolute=a.exposure)
 
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"clip_{datetime.now():%Y%m%d_%H%M%S}"
