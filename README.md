@@ -180,7 +180,7 @@ Toàn bộ giao diện điều khiển robot nằm trong tab **Robot**, mô tả
 | **Vận hành → Chạy chương trình** | Nút gạt **Chế độ JOG / CHƯƠNG TRÌNH**, chọn Program, thanh tiến độ, **START / PAUSE–RESUME**. Nút **RESET** nằm trên thanh đầu tab, cạnh STOP (RESET = như nút reset trên board: xóa FAULT/E-STOP và **đặt lại encoder** bằng `ZERO`, vị trí đang đứng thành Home; có hộp xác nhận). Bên dưới là danh sách Step, **Step đang chạy được tô sáng** |
 | **Lập trình → Points** | Danh sách Point, Teach Point (lưu vị trí thực hiện tại), Save Position, đổi tên, xóa (bị chặn nếu Program đang dùng điểm đó). **💾 Ghi đè** (hàng Point ở tab Vận hành) = Save Position có hỏi xác nhận (hiện độ lệch): chọn `Pick` → Move Here → JOG chỉnh → Ghi đè; mọi chương trình dùng `Pick` tự chạy theo vị trí mới. Chỉ sửa đúng điểm đang chọn (`Upper pick` sửa riêng) |
 | **Lập trình → Program Editor** | Tạo chương trình gồm các Step: **MOVE** (tới một Point), **GRIP ON/OFF**, **DELAY** (0.1–60 s); sửa, xóa, chèn Step. Ô **Stacking** (xếp chồng) dưới ô Point đánh dấu Step MOVE thả khay vào khay chứa Đạt / Lỗi 1 / Lỗi 2 (mục 6.3, bước 4b) |
-| **Giám sát** | Hình robot 2D nhìn từ trên xuống (tư thế thực, đích, Points, đường đi dự kiến của chương trình) và đồ thị bám quỹ đạo của một trục (mục 5.1) |
+| **Giám sát** | Đồ thị bám quỹ đạo (PID) của một trục, chiếm cả tab (mục 5.1). Hình robot 2D nhìn từ trên xuống đã bỏ (12/12/2026); muốn xem đường đi chương trình thì dùng mô phỏng 3D (mục 6.4) |
 | **Settings** | 6 panel cấu hình (mục 7). Kết nối UART nằm ở tab **Cài đặt** của app master (thẻ Kết nối thiết bị) |
 
 **Động học thuận** ([core/kinematics.py](UI/core/kinematics.py)):
@@ -241,11 +241,6 @@ d_Z = z + h2
 
 ### 5.1. Tab Giám sát
 
-- **Robot 2D nhìn từ trên xuống:**
-  - Hiện vùng với tới, các tia giới hạn J1, tư thế **thực** (nét liền) và tư thế **đích** đang chạy tới (nét đứt).
-  - Hiện các Point, cùng một thanh độ cao Z.
-  - Chọn một chương trình (ở tab Vận hành hoặc Lập trình) thì tab này vẽ **đường đi dự kiến**, với số thứ tự Step tại mỗi điểm. Vì các khớp chạy đồng bộ, đường đi giữa hai Point chính là nội suy tuyến tính trong không gian khớp, nên hình vẽ đúng với đường robot sẽ đi.
-  - Xem trước được cả khi chưa kết nối.
 - **Đồ thị bám quỹ đạo:**
   - Chọn trục J1, J2, J3 hoặc Z, và cửa sổ thời gian 5, 10 hoặc 30 s.
   - Khung trên vẽ vị trí **đặt** (quỹ đạo), **thực** (encoder) và **đích**.

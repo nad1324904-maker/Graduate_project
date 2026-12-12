@@ -1,4 +1,4 @@
-"""visual.py — Tab GIÁM SÁT: hình robot 2D nhìn từ trên xuống + đồ thị bám quỹ đạo (PID) của 1 trục.
+"""visual.py — Tab GIÁM SÁT: đồ thị bám quỹ đạo (PID) của 1 trục (đã bỏ hình robot 2D nhìn từ trên xuống).
 
 Hiệu năng (máy yếu):
   - Vẽ bằng tk.Canvas (không dùng matplotlib), chỉ khi tab đang mở, 10 lần/giây (theo DISPLAY_EVERY trong ui/perf.py).
@@ -16,12 +16,11 @@ from tkinter import filedialog
 import customtkinter as ctk
 
 from comm.errors import UartError
-from core import kinematics, robot_config
-from core.kinematics import forward_kinematics
+from core import robot_config
 from core.paths import DATA_DIR
 from ui.theme import (
-    AXES, COL_ACCENT, COL_AMBER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_CANVAS, COL_GREEN, COL_GRID,
-    COL_GRID_MAJOR, COL_LINK2, COL_PANEL_BORDER, COL_PLOT_BAND, COL_RED, COL_TEXT, COL_TEXT_DIM, COL_TEXT_DISABLED,
+    AXES, COL_ACCENT, COL_AMBER, COL_BG, COL_BTN_DARK, COL_BTN_DARK_HOVER, COL_CANVAS, COL_GREEN,
+    COL_GRID_MAJOR, COL_PANEL_BORDER, COL_PLOT_BAND, COL_TEXT, COL_TEXT_DIM, COL_TEXT_DISABLED,
     SEGMENTED_STYLE, UNITS
 )
 from ui.widgets import Card
@@ -39,8 +38,7 @@ class VisualMixin:
     def _build_visual_view(self):
         view = ctk.CTkFrame(self, fg_color=COL_BG, corner_radius=0)
         view.grid(row=1, column=0, sticky="nsew")
-        view.grid_columnconfigure(0, weight=5)
-        view.grid_columnconfigure(1, weight=6)
+        view.grid_columnconfigure(0, weight=1)
         view.grid_rowconfigure(0, weight=1)
         self.visual_view = view
 
@@ -48,25 +46,7 @@ class VisualMixin:
         self._plot_frozen = None             # None = đang cập nhật; list = dữ liệu đã "dừng hình"
         self._visual_cfg = robot_config.get_default_config()
 
-        self._build_view2d_card(view).grid(row=0, column=0, sticky="nsew", padx=(8, 4), pady=8)
-        self._build_plot_card(view).grid(row=0, column=1, sticky="nsew", padx=(4, 8), pady=8)
-
-    def _build_view2d_card(self, parent):
-        card = Card(parent, "ROBOT 2D — NHÌN TỪ TRÊN XUỐNG", "🧭")
-        body = card.body
-        opts = ctk.CTkFrame(body, fg_color="transparent")
-        opts.pack(fill="x", pady=(0, 6))
-        self.v2d_show_points = ctk.BooleanVar(value=True)
-        self.v2d_show_program = ctk.BooleanVar(value=True)
-        for text, var in (("Points", self.v2d_show_points), ("Đường đi chương trình", self.v2d_show_program)):
-            ctk.CTkCheckBox(opts, text=text, variable=var, font=("Segoe UI", 11), text_color=COL_TEXT_DIM,
-                            checkbox_width=18, checkbox_height=18).pack(side="left", padx=(0, 14))
-        self.v2d_canvas = tk.Canvas(body, bg=COL_CANVAS, highlightthickness=0, width=420, height=300)
-        self.v2d_canvas.pack(fill="both", expand=True)
-        self.v2d_note = ctk.CTkLabel(body, text="", font=("Segoe UI", 10), text_color=COL_TEXT_DISABLED,
-                                     anchor="w", justify="left", wraplength=520)
-        self.v2d_note.pack(fill="x", pady=(6, 0))
-        return card
+        self._build_plot_card(view).grid(row=0, column=0, sticky="nsew", padx=8, pady=8)
 
     def _build_plot_card(self, parent):
         card = Card(parent, "ĐỒ THỊ BÁM QUỸ ĐẠO (PID)", "📈")
@@ -140,155 +120,7 @@ class VisualMixin:
 
     def _refresh_visual(self):
         """Gọi từ vòng _tick (10 lần/giây) khi tab Giám sát đang mở."""
-        self._draw_view2d()
         self._draw_plot()
-
-    # ============================================================
-    # Hình robot 2D
-    # ============================================================
-    def _joint_limits(self):
-        if hasattr(self.backend, "joint_limits"):
-            return dict(self.backend.joint_limits)
-        return {a: (v["min"], v["max"]) for a, v in self._visual_cfg["joint_limits"].items()}
-
-    def _draw_view2d(self):
-        c = self.v2d_canvas
-        c.delete("all")
-        w, h = c.winfo_width(), c.winfo_height()
-        if w < 50 or h < 50:
-            return
-        p = kinematics.SCARA_PARAMS
-        l1, l2, h1, h2 = p["l1"], p["l2"], p["h1"], p["h2"]
-        reach = l1 + l2
-        lim = self._joint_limits()
-        zbar_w = 74
-        plot_w = w - zbar_w
-        s = min(plot_w, h) / (2.0 * reach * 1.12)                # mm -> pixel
-        cx, cy = plot_w / 2.0, h / 2.0                            # pixel của khớp J1
-
-        def px(x, y):
-            return cx + (x - h1) * s, cy - y * s
-
-        # ---- Lưới, vùng với tới, giới hạn J1 ----
-        step = 50 if reach > 150 else 25
-        n = int(reach * 1.12 // step) + 1
-        for i in range(-n, n + 1):
-            x0, _ = px(h1 + i * step, 0)
-            _, y0 = px(0, i * step)
-            c.create_line(x0, 0, x0, h, fill=COL_GRID)
-            c.create_line(0, y0, plot_w, y0, fill=COL_GRID)
-        ox, oy = px(h1, 0)
-        for r, dash in ((reach, (6, 4)), (abs(l1 - l2), (3, 3))):
-            if r > 0:
-                c.create_oval(ox - r * s, oy - r * s, ox + r * s, oy + r * s, outline=COL_PANEL_BORDER, dash=dash)
-        for a in lim["J1"]:
-            ex, ey = px(h1 + reach * math.cos(math.radians(a)), reach * math.sin(math.radians(a)))
-            c.create_line(ox, oy, ex, ey, fill=COL_TEXT_DISABLED, dash=(4, 4))
-            c.create_text(ex, ey, text=f"J1 {a:g}°", fill=COL_TEXT_DISABLED, font=FONT,
-                          anchor="w" if ex >= ox else "e")
-        c.create_line(ox, oy, ox + 34, oy, fill=COL_RED, arrow="last")
-        c.create_line(ox, oy, ox, oy - 34, fill=COL_GREEN, arrow="last")
-        c.create_text(ox + 40, oy, text="X", fill=COL_RED, font=FONT_B)
-        c.create_text(ox, oy - 42, text="Y", fill=COL_GREEN, font=FONT_B)
-
-        # ---- Points + đường đi chương trình (xem trước, khớp đồng bộ = đường thẳng trong không gian khớp) ----
-        note = []
-        if self.v2d_show_program.get():
-            note.append(self._draw_program_path(c, px))
-        if self.v2d_show_points.get():
-            for name in self.point_store.list_names():
-                v = self.point_store.get(name)
-                x, y, _, _ = forward_kinematics(v["J1"], v["J2"], v["J3"], v["Z"])
-                X, Y = px(x, y)
-                c.create_oval(X - 4, Y - 4, X + 4, Y + 4, fill=COL_TEXT_DIM, outline="")
-                c.create_text(X + 7, Y - 7, text=name, fill=COL_TEXT_DIM, font=FONT, anchor="w")
-
-        # ---- Robot: đích (mờ) và thực tế ----
-        connected = self._connected()
-        actual = self.backend.get_actual_position()
-        target = self.backend.get_target_position()
-        if connected and any(abs(target[a] - actual[a]) > 1e-3 for a in AXES):
-            self._draw_arm(c, px, target, ghost=True)
-        gripped = self.backend.get_gripper_state()["commanded"] == "ON"
-        tcp = self._draw_arm(c, px, actual, ghost=False, gripped=gripped)
-        x, y, z, th = tcp
-        c.create_text(10, 10, anchor="nw", fill=COL_TEXT, font=("Consolas", 11),
-                      text=f"X {x:8.2f} mm\nY {y:8.2f} mm\nZ {z:8.2f} mm\nθ {th:8.2f} °")
-        if not connected:
-            c.create_text(plot_w / 2, h - 16, text="CHƯA KẾT NỐI — hiển thị tư thế mặc định, vẫn xem trước được chương trình",
-                          fill=COL_AMBER, font=FONT_B)
-
-        # ---- Thanh Z (độ cao đầu công tác) ----
-        zlo, zhi = (v - h2 for v in lim["Z"])
-        bx0, bx1, by0, by1 = plot_w + 26, plot_w + 40, 40, h - 40
-        c.create_text(plot_w + 33, 20, text="Z (mm)", fill=COL_TEXT_DIM, font=FONT_B)
-        c.create_rectangle(bx0, by0, bx1, by1, outline=COL_PANEL_BORDER, fill=COL_BG)
-
-        def zy(zv):
-            f = 0.0 if zhi == zlo else (zv - zlo) / (zhi - zlo)
-            return by1 - max(0.0, min(1.0, f)) * (by1 - by0)
-        c.create_text(bx1 + 4, by0, text=f"{zhi:g}", fill=COL_TEXT_DISABLED, font=FONT, anchor="w")
-        c.create_text(bx1 + 4, by1, text=f"{zlo:g}", fill=COL_TEXT_DISABLED, font=FONT, anchor="w")
-        if connected:
-            ty = zy(target["Z"] - h2)
-            c.create_line(bx0 - 6, ty, bx1 + 6, ty, fill=COL_ACCENT, dash=(3, 2))
-        ay = zy(z)
-        c.create_rectangle(bx0, ay, bx1, by1, fill=COL_ACCENT, outline="")
-        c.create_text(bx0 - 4, ay, text=f"{z:.1f}", fill=COL_TEXT, font=FONT, anchor="e")
-
-        note = [n for n in note if n]
-        note.append("— thực tế   ┄ đích đang chạy tới   ● Point   ┄ đường đi chương trình (các khớp đồng bộ)")
-        self.v2d_note.configure(text="\n".join(note))
-
-    def _draw_arm(self, c, px, j, ghost, gripped=False):
-        """Vẽ cánh tay theo góc khớp j. Trả về (x, y, z, θ) của đầu công tác."""
-        p = kinematics.SCARA_PARAMS
-        t1, t12 = math.radians(j["J1"]), math.radians(j["J1"] + j["J2"])
-        base = (p["h1"], 0.0)
-        elbow = (p["h1"] + p["l1"] * math.cos(t1), p["l1"] * math.sin(t1))
-        x, y, z, th = forward_kinematics(j["J1"], j["J2"], j["J3"], j["Z"])
-        B, E, W = px(*base), px(*elbow), px(x, y)
-        if ghost:
-            c.create_line(*B, *E, *W, fill=COL_ACCENT, width=2, dash=(5, 4))
-            return x, y, z, th
-        c.create_line(*B, *E, fill=COL_ACCENT, width=9, capstyle="round")
-        c.create_line(*E, *W, fill=COL_LINK2, width=7, capstyle="round")
-        for (X, Y), r, col in ((B, 9, COL_TEXT), (E, 6, COL_TEXT), (W, 5, COL_GREEN if gripped else COL_AMBER)):
-            c.create_oval(X - r, Y - r, X + r, Y + r, fill=col, outline=COL_BG, width=2)
-        a = math.radians(th)                                       # hướng dụng cụ (θ)
-        c.create_line(*W, W[0] + 22 * math.cos(a), W[1] - 22 * math.sin(a), fill=COL_GREEN if gripped else COL_AMBER,
-                      width=3, arrow="last")
-        return x, y, z, th
-
-    def _draw_program_path(self, c, px):
-        """Đường đi dự kiến của chương trình đang chọn (tab Vận hành / Lập trình). Vì các khớp chạy đồng bộ (cùng xuất phát, cùng tới
-        đích), đường đi giữa 2 Point = nội suy TUYẾN TÍNH trong không gian khớp -> FK. Trả về dòng chú thích."""
-        name = getattr(self, "selected_program", None)
-        if not name or not self.program_store.exists(name):
-            return "Chọn một chương trình ở tab Vận hành hoặc Lập trình để xem trước đường đi."
-        steps = self.program_store.get(name)["steps"]
-        moves = [(i + 1, st["point"]) for i, st in enumerate(steps)
-                 if st["type"] == "MOVE" and self.point_store.exists(st["point"])]
-        if not moves:
-            return f"Chương trình '{name}' chưa có Step MOVE."
-        pts = [self.point_store.get(pn) for _, pn in moves]
-        for a, b in zip(pts, pts[1:]):
-            line = []
-            for k in range(25):
-                f = k / 24.0
-                j = {ax: a[ax] + f * (b[ax] - a[ax]) for ax in AXES}
-                x, y, _, _ = forward_kinematics(j["J1"], j["J2"], j["J3"], j["Z"])
-                line.extend(px(x, y))
-            c.create_line(*line, fill=COL_AMBER, width=2, dash=(6, 3), arrow="last", arrowshape=(10, 12, 4))
-        labels = {}
-        for (idx, pn), v in zip(moves, pts):
-            labels.setdefault(pn, (v, []))[1].append(str(idx))
-        for pn, (v, nums) in labels.items():
-            x, y, _, _ = forward_kinematics(v["J1"], v["J2"], v["J3"], v["Z"])
-            X, Y = px(x, y)
-            c.create_oval(X - 6, Y - 6, X + 6, Y + 6, outline=COL_AMBER, width=2)
-            c.create_text(X + 8, Y + 9, text="#" + ",".join(nums), fill=COL_AMBER, font=FONT, anchor="w")
-        return f"Xem trước '{name}': {len(moves)} bước MOVE (số # = thứ tự Step)."
 
     # ============================================================
     # Đồ thị bám quỹ đạo
