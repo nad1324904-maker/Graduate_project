@@ -2,7 +2,8 @@
 
 Hiệu năng (máy yếu):
   - Vẽ bằng tk.Canvas (không dùng matplotlib), chỉ khi tab đang mở, 10 lần/giây (theo DISPLAY_EVERY trong ui/perf.py).
-  - Telemetry T 50 Hz chỉ được bật (SEL <trục>) khi tab mở; rời tab -> SEL 0, STM32 ngừng gửi.
+  - Telemetry T 50 Hz (SEL <trục>) GHI NGẦM LIÊN TỤC từ lúc kết nối, ở mọi tab: JOG ở tab Vận hành rồi sang đây vẫn thấy
+    đủ đoạn vừa chạy (giữ 60 s gần nhất). Chỉ phần vẽ là chỉ chạy khi tab mở.
   - Đồ thị chỉ vẽ cửa sổ thời gian đang xem, tối đa ~600 điểm mỗi đường.
 """
 
@@ -88,7 +89,7 @@ class VisualMixin:
         self._refresh_visual()
 
     def _on_visual_hide(self):
-        self._set_trace(None)                # STM32 ngừng gửi telemetry khi không xem đồ thị
+        pass                                 # telemetry vẫn ghi ngầm (60 s gần nhất); chỉ ngừng vẽ
 
     def _set_trace(self, axis):
         if not self._connected():
@@ -102,8 +103,7 @@ class VisualMixin:
         self._trace_axis_choice = axis
         self._plot_frozen = None
         self.plot_freeze_btn.configure(text="⏸ Dừng hình")
-        if self.active_tab == "visual":
-            self._set_trace(axis)
+        self._set_trace(axis)
 
     def _on_toggle_plot_freeze(self):
         if self._plot_frozen is None:

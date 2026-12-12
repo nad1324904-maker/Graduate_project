@@ -158,6 +158,7 @@ class ConnectionMixin:
             self.mode_badge.set_value(f"STM32F407 · {port}", COL_GREEN)
             self._log("STM32: CONFIG_OK — đã nạp PID / Vmax / Amax / Deadband / giới hạn khớp / vị trí Home. "
                       "Vị trí robot chưa được biết — hãy bấm HOME để tìm cảm biến home trước khi JOG / chạy chương trình.", "OK")
+            self._set_trace(self._trace_axis_choice)     # bật ghi ngầm đồ thị PID (tab Giám sát) ngay khi kết nối
         else:
             self._log(f"STM32 từ chối cấu hình: {message}", "ERROR")
             self._disconnect_uart()

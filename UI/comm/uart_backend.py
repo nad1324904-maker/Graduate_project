@@ -297,8 +297,10 @@ class UartRobotBackend(RobotBackendBase):
                 self._config_left += 1
             self._profile[axis] = (float(mp["vmax"]), float(mp["amax"]))
             self._sent_profile[axis] = (vmax, amax)
-        # Tắt telemetry T (STM32 có thể còn giữ SEL từ lần kết nối trước) và bật watchdog mất kết nối
-        for cmd, arg in (("SEL", 0), ("WDT", WATCHDOG_MS)):
+        # Telemetry T: giữ trục đang ghi (Apply PID không làm tắt "máy quay"); lúc Connect chưa chọn trục -> SEL 0
+        # (STM32 có thể còn giữ SEL từ lần kết nối trước). Bật watchdog mất kết nối.
+        sel = MOTOR_OF_AXIS[self._trace_axis] if self._trace_axis else 0
+        for cmd, arg in (("SEL", sel), ("WDT", WATCHDOG_MS)):
             self._send(cmd, arg, tag="cfg")
             self._config_left += 1
 
@@ -329,7 +331,10 @@ class UartRobotBackend(RobotBackendBase):
 
     # ==================== Telemetry T (đồ thị PID) ====================
     def set_trace_axis(self, axis):
-        """Chọn trục gửi telemetry T 50 Hz (axis = 'J1'..'Z'), hoặc None để tắt (SEL 0). Xóa dữ liệu cũ."""
+        """Chọn trục gửi telemetry T 50 Hz (axis = 'J1'..'Z'), hoặc None để tắt (SEL 0). Đổi trục thì xóa dữ liệu cũ;
+        chọn lại đúng trục đang ghi thì không làm gì (giữ nguyên 60 s đã ghi)."""
+        if axis == self._trace_axis:
+            return
         motor = MOTOR_OF_AXIS[axis] if axis else 0
         self._send("SEL", motor)
         self._trace_axis = axis

@@ -248,7 +248,7 @@ d_Z = z + h2
   - Nút **Dừng hình** giữ nguyên đồ thị để chụp. Nút **Lưu CSV** xuất 60 s dữ liệu gần nhất để vẽ lại bằng Excel hoặc MATLAB; hộp thoại mở sẵn thư mục [Du_lieu_PID/](Du_lieu_PID/) ở gốc dự án.
 - **Hiệu năng:**
   - Vẽ bằng `tk.Canvas` (không dùng matplotlib), 10 lần/giây, và **chỉ khi tab đang mở**.
-  - Telemetry `T` 50 Hz chỉ được bật (`SEL <trục>`) khi tab mở. Rời tab thì GUI gửi `SEL 0`, STM32 ngừng gửi.
+  - Telemetry `T` 50 Hz (`SEL <trục>`) **ghi ngầm liên tục** từ lúc Connect, ở mọi tab (giữ 60 s gần nhất): JOG ở tab Vận hành rồi sang Giám sát vẫn thấy đủ đoạn vừa chạy → **⏸ Dừng hình → 💾 Lưu CSV**. Apply PID không làm mất dữ liệu; chỉ đổi trục mới xóa. Mỗi lúc chỉ ghi 1 trục (trục chọn lần cuối, mặc định J1).
 
 ---
 
