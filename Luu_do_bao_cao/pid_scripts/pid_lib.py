@@ -21,7 +21,7 @@ def load():
             if any(x[0]==ax and abs(x[1]-absT)<1.5 for x in seen): continue
             seen.append((ax,absT))
             nxt=S[k+1][0] if k+1<len(S) else len(R)
-            out.append(dict(ax=ax,kp=float(kp),ki=float(ki),kd=float(kd),R=R,a=a,b=b,nxt=nxt,dist=abs(R[b][1]-R[a][2]),file=f))
+            out.append(dict(ax=ax,kp=float(kp),ki=float(ki),kd=float(kd),db=int(db),R=R,a=a,b=b,nxt=nxt,dist=abs(R[b][1]-R[a][2]),file=f))
     return out
 def metrics(m):
     R,a,b,nxt=m['R'],m['a'],m['b'],m['nxt']; tgt=R[b][1]; d=1 if tgt>R[a][2] else -1
@@ -58,16 +58,16 @@ def table(G):
     for k in sorted(G):
         X=[metrics(m) for m in G[k]]; f=lambda q:[x[q] for x in X if x[q] is not None]
         print('%s | %d | %s | %s | %s'%('; '.join(map(vc,k)),len(X),s(f('fe')),s(f('os')),s(f('ef'))))
-def err_overlay(G,sets,fn,unit='°',dur=3.2,loc='lower right'):
+def err_overlay(G,sets,fn,unit='°',dur=3.2,loc='lower right',anchor=None):
     fig,ax=plt.subplots(figsize=(6.9,3.1),dpi=200)
     for i,k in enumerate(sets):
         for j,m in enumerate(G[k]):
             R,a=m['R'],m['a']; s=1 if R[m['b']][1]<R[a][2] else -1
-            I=[q for q in range(len(R)) if R[a][0]-0.3<=R[q][0]<=R[a][0]+dur]
+            I=[q for q in range(m['nxt']) if R[a][0]-0.3<=R[q][0]<=R[a][0]+dur]
             ax.plot([R[q][0]-R[a][0] for q in I],[s*R[q][4] for q in I],color=COLORS[i],lw=1,alpha=.85,
                     label=('Kp %s; Ki %s; Kd %s'%tuple(map(vc,k)))+(' (%d lần)'%len(G[k])) if j==0 else None)
     ax.axhline(0,color='#999',lw=.6); ax.set_xlabel('Thời gian t (s)'); ax.set_ylabel('Sai số bám (%s)'%unit)
-    ax.legend(frameon=False,fontsize=9.5,loc=loc); ax.grid(alpha=.3); [ax.spines[x].set_visible(False) for x in('top','right')]
+    ax.legend(frameon=False,fontsize=9.5,loc=loc,bbox_to_anchor=anchor); ax.grid(alpha=.3); [ax.spines[x].set_visible(False) for x in('top','right')]
     fig.tight_layout(); fig.savefig(OUT+fn); plt.close(fig)
 def model_check(GS,fn,unit='°'):
     """GS: list (ten, G). Tra ve he so tuong quan."""
@@ -88,7 +88,7 @@ def model_check(GS,fn,unit='°'):
 def chosen3(L,fn,unit='°',vunit='°/s',dur=3.5,leg=(0.45,0.6),legloc='center'):
     fig,ax=plt.subplots(3,1,figsize=(6.9,6.0),dpi=200,sharex=True)
     for j,m in enumerate(L):
-        R,a=m['R'],m['a']; I=[q for q in range(len(R)) if R[a][0]-0.3<=R[q][0]<=R[a][0]+dur]; T=[R[q][0]-R[a][0] for q in I]
+        R,a=m['R'],m['a']; I=[q for q in range(m['nxt']) if R[a][0]-0.3<=R[q][0]<=R[a][0]+dur]; T=[R[q][0]-R[a][0] for q in I]
         s=1 if R[m['b']][1]<R[a][2] else -1
         if j==0:
             ax[0].plot(T,[R[q][2] for q in I],'--',color='#2878dc',lw=1.4,label='Đặt'); ax[0].plot(T,[R[q][3] for q in I],color='#f07535',lw=1.1,label='Thực tế')
