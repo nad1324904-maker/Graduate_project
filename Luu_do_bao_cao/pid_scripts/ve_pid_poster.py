@@ -46,6 +46,9 @@ for ax,(name,L,k,unit,dur) in zip(axs.flat,P):
     mark_inset(ax,ins,loc1=2,loc2=4,fc='none',ec='#888',lw=1)
 H,Lb=axs[0,0].get_legend_handles_labels()
 fig.legend(H,Lb,loc='upper center',ncol=2,frameon=False,fontsize=17)
-fig.tight_layout(h_pad=2.5,w_pad=3,rect=(0,0,1,0.95))
+CAP='Đáp ứng bám quỹ đạo vị trí của bốn trục robot SCARA với bộ thông số PID đã chỉnh định'
+SO_HINH=''  # vd 'Hình 5. ' neu poster danh so hinh
+fig.text(0.5,0.012,SO_HINH+CAP,ha='center',va='bottom',fontsize=19,style='italic')
+fig.tight_layout(h_pad=2.5,w_pad=3,rect=(0,0.045,1,0.95))
 fig.savefig(OUT+'Poster_PID_4_truc.png'); plt.close(fig)
 print('saved',OUT+'Poster_PID_4_truc.png')
